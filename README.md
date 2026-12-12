@@ -119,3 +119,8 @@ The service worker precaches the app shell. External source links need internet 
 ## Ownership and permissions
 
 The HARCOM Industries name and branding, and the original Field Companion application source, interface design, documentation and original diagrams are claimed as proprietary works by HARCOM Industries, © 2026. All rights reserved, except where a separate notice says otherwise. See [LICENSE](LICENSE) and [NOTICE](NOTICE.md). Public visibility on GitHub does not grant permission to copy, rebrand, redistribute or commercially exploit these works. No patent, trademark registration or technical anti-copying protection is claimed by this notice. Third-party names and materials, if any, remain the property of their respective owners.
+
+
+## Maximum upgrade candidate — December 2026
+
+A development branch adds a Field Readiness planner with departure, clothing/shelter, water/food, navigation/communications and safety checklists. It supports custom checks, local-only persistence and separate JSON export/import. The planner does not access Tasks, Notes or Mission Logs. This feature is not in production; see `docs/maximum-upgrade-2026-12-12.md` for the implementation record and outstanding device/release gates.
