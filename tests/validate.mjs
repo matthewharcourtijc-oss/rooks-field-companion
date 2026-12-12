@@ -41,6 +41,8 @@ assert.ok(html.includes('id="harcom-identity-v094"'), "HARCOM visual identity la
 assert.ok(html.includes("<h1>FIELD COMPANION</h1>"), "clean product title missing");
 assert.ok(readme.includes("fully offline manual search"), "README missing manual search feature");
 assert.ok(manifest.name.includes("HARCOM Industries"), "manifest brand name is stale");
+assert.equal(manifest.id, "./", "manifest must declare a stable install identity");
+assert.equal(manifest.prefer_related_applications, false, "manifest must prefer the web app, not an external store");
 assert.ok(html.includes("FIELD MANUAL"), "manual brand footer missing");
 assert.ok(html.includes("INDEPENDENCE THROUGH KNOWLEDGE • OFFLINE READY"), "consumer-facing product descriptor missing");
 assert.ok(html.includes("HARCOM INDUSTRIES"), "prominent consumer brand missing");
@@ -284,5 +286,44 @@ assert.equal(installButton.disabled, true, "installed state must prevent repeat 
 assert.equal(installButton.textContent, "APP INSTALLED");
 assert.equal(installSteps.hidden, true, "installed state should close installation instructions");
 assert.equal(installStepsButton.hidden, true, "installed state should hide redundant installation help");
+
+assert.equal(installStepsButton.hidden, true, "installed state should hide redundant installation help");
+
+// The modern Web Install API is used when the browser exposes it; it still runs
+// directly inside the user's click and the browser retains installation consent.
+const nativeInstallElements = new Map();
+for (const id of ["installPanel","installAppBtn","installStepsBtn","installSteps","installState"]) {
+  nativeInstallElements.set(id, {
+    id, hidden: id === "installPanel" || id === "installSteps" || id === "installAppBtn",
+    disabled: false, textContent: "", listeners: {}, attributes: {},
+    addEventListener(type, callback) { this.listeners[type] = callback; },
+    setAttribute(name, value) { this.attributes[name] = value; },
+    focus() { this.focused = true; }
+  });
+}
+let nativeInstallCalls = 0;
+const nativeNavigator = {
+  userAgent: "Mozilla/5.0 (Linux; Android 16) Chrome/140.0 Mobile",
+  install: async () => { nativeInstallCalls++; }
+};
+const nativeWindow = {
+  navigator: nativeNavigator,
+  matchMedia() { return { matches: false }; },
+  addEventListener(type, callback) { installWindowEvents["native:" + type] = callback; }
+};
+const nativeDocument = { getElementById(id) { return nativeInstallElements.get(id) || null; } };
+vm.runInNewContext(installScript[1], {
+  document: nativeDocument,
+  window: nativeWindow,
+  navigator: nativeNavigator,
+  location: { protocol: "https:", hostname: "example.test" }
+});
+const nativeInstallButton = nativeInstallElements.get("installAppBtn");
+const nativeInstallState = nativeInstallElements.get("installState");
+assert.equal(nativeInstallButton.hidden, false, "modern install API should reveal the install control");
+await nativeInstallButton.listeners.click();
+assert.equal(nativeInstallCalls, 1, "modern navigator.install API should be called from the user click");
+assert.equal(nativeInstallButton.hidden, true, "successful modern installation should hide the install control");
+assert.match(nativeInstallState.textContent, /Installed on this device/, "modern installation success should be reported");
 
 console.log("HARCOM Field Companion v0.9.9 validation passed: " + ids.length + " unique IDs, " + links.length + " valid in-page links, " + diagrams.length + " inline diagrams.");
