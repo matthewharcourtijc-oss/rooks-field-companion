@@ -15,6 +15,8 @@ assert.ok(source.includes("replaceChildren"), "rendering must replace content sa
 assert.ok(source.includes("localStorage.getItem(KEY) !== serialized"), "saved data must be read back before success");
 assert.ok(source.includes("KEY + \".recovery\""), "damaged source data must be retained separately before replacement");
 assert.ok(source.includes("if (corruptStoredData && !allowReplace)"), "damaged data must block ordinary writes");
+assert.ok(source.includes("window.addEventListener"), "cross-tab changes must be detected");
+assert.ok(source.includes("if (externalConflict)"), "stale tabs must be prevented from saving");
 assert.ok(source.includes("const ids = new Set()"), "imports must reject duplicate custom item IDs");
 assert.ok(source.includes("typeof value.checked[key] === \"boolean\""), "imported check states must be booleans");
 assert.ok(source.includes("setTimeout(() => URL.revokeObjectURL(url), 1500)"), "download URL must not be revoked immediately");
@@ -79,9 +81,11 @@ function boot(seed = {}) {
     createObjectURL() { return "blob:test-backup"; },
     revokeObjectURL() { revoked = true; }
   };
+  const windowListeners = {};
   const window = {
     confirm() { return confirmAnswer; },
-    setTimeout(callback) { scheduled = callback; return 1; }
+    setTimeout(callback) { scheduled = callback; return 1; },
+    addEventListener(type, callback) { windowListeners[type] = callback; }
   };
   vm.runInNewContext(source, {
     document, window, localStorage: storage, URL: url,
@@ -96,7 +100,8 @@ function boot(seed = {}) {
   return { storage, host, all, find, status, groups, addRow, actions, window,
     setConfirm(value) { confirmAnswer = value; },
     get revoked() { return revoked; },
-    runScheduled() { if (scheduled) scheduled(); }
+    runScheduled() { if (scheduled) scheduled(); },
+    dispatchStorage(event) { if (windowListeners.storage) windowListeners.storage(event); }
   };
 }
 
@@ -141,6 +146,16 @@ function boot(seed = {}) {
   const recovered = JSON.parse(app.storage.raw("harcom_field_readiness_v1"));
   assert.equal(recovered.custom.length, 0, "confirmed reset must write a valid empty state");
   assert.match(app.status().textContent, /Saved separately|Saved on this device/, "successful recovery reset must report saved state");
+}
+
+// A second tab changing the planner must lock stale edits instead of overwriting newer data.
+{
+  const app = boot();
+  app.dispatchStorage({ key: "harcom_field_readiness_v1", oldValue: "old", newValue: "new" });
+  assert.equal(app.addRow().children[1].disabled, true, "stale tab must disable custom edits");
+  const checkbox = app.groups().children[0].children[1].children[0];
+  assert.equal(checkbox.disabled, true, "stale tab must disable checklist edits");
+  assert.match(app.status().textContent, /Another app window changed/, "stale tab must explain the conflict");
 }
 
 // Valid imports replace the planner state only after confirmation; invalid imports leave it untouched.
