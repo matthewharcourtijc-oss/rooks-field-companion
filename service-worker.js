@@ -9,7 +9,8 @@ self.addEventListener("install", event => {
     const cache = await caches.open(CACHE_NAME);
     // Fail the install rather than activate a partially cached offline shell.
     await cache.addAll(APP_SHELL);
-    await self.skipWaiting();
+    // Do not force an update over open app windows. The browser activates this worker
+    // after existing clients close, keeping the current session on its known-good shell.
   })());
 });
 
@@ -21,7 +22,7 @@ self.addEventListener("activate", event => {
         .filter(key => key.startsWith("harcom-field-companion-") && key !== CACHE_NAME)
         .map(key => caches.delete(key))
     );
-    await self.clients.claim();
+    // Do not take control of already-open pages mid-session; normal lifecycle is safer.
   })());
 });
 
