@@ -25,3 +25,20 @@ The planner does not read or modify the existing Tasks, Notes, Mission Log, know
 
 ## Release gates
 Do not merge or deploy until static checks, full existing tests, physical-device checks, storage/export/import regression and independent safety-content review are complete.
+
+## Reliability hardening follow-up
+- Service-worker updates no longer call `skipWaiting()`; an update waits for existing clients to close before activation.
+- Existing app-shell caches are removed only during successful activation. The first install still claims its initial page so offline control works without requiring an extra reload.
+- Readiness saves now perform read-back verification before showing success.
+- A failed save rolls back the visible checkbox/custom-item change rather than leaving an unsaved state displayed as complete.
+- Invalid saved data is locked against ordinary edits. A confirmed import/reset first writes and verifies a separate recovery copy of the original raw value; an existing different recovery copy is never overwritten.
+- Imported data now rejects unknown checklist keys, non-boolean check states, malformed/oversized IDs and duplicate custom IDs.
+- Export reports that a download was requested rather than claiming the file is safely stored; object-URL cleanup is delayed to avoid racing the browser download.
+- Added a Node VM test harness for normal persistence, custom items, quota failure rollback, damaged-data recovery and export lifecycle.
+
+## Updated verification status
+- Source changes and GitHub branch integration have been inspected after each commit.
+- Runtime test harness has been added but **has not yet been executed** in a local Node environment.
+- GitHub Actions remains deliberately untriggered to conserve the monthly allowance.
+- Browser/Chromium interaction tests and physical S22 acceptance remain pending.
+- The knowledge-library base PR #25 remains a separate draft prerequisite with independent safety/content review outstanding.
