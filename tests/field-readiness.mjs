@@ -15,6 +15,8 @@ assert.ok(source.includes("replaceChildren"), "rendering must replace content sa
 assert.ok(source.includes("localStorage.getItem(KEY) !== serialized"), "saved data must be read back before success");
 assert.ok(source.includes("KEY + \".recovery\""), "damaged source data must be retained separately before replacement");
 assert.ok(source.includes("if (corruptStoredData && !allowReplace)"), "damaged data must block ordinary writes");
+assert.ok(source.includes("const ids = new Set()"), "imports must reject duplicate custom item IDs");
+assert.ok(source.includes("typeof value.checked[key] === \"boolean\""), "imported check states must be booleans");
 assert.ok(source.includes("setTimeout(() => URL.revokeObjectURL(url), 1500)"), "download URL must not be revoked immediately");
 assert.ok(source.includes("if (!save(true))"), "confirmed replacement must handle persistence failure");
 
