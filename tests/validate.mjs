@@ -161,7 +161,7 @@ for (const path of shellPaths) {
 }
 assert.match(worker, /await cache\.put/);
 assert.doesNotMatch(worker, /self\.skipWaiting\s*\(/, "updates must not force takeover of an open app session");
-assert.doesNotMatch(worker, /self\.clients\.claim\s*\(/, "updates must not claim existing pages mid-session");
+assert.match(worker, /if \(previousCaches\.length === 0\) await self\.clients\.claim\(\)/, "first install must claim the initial page so offline use works immediately");
 
 
 // Exercise offline search behaviour with a small DOM test double.
