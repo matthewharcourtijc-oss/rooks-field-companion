@@ -144,6 +144,23 @@ a:hover{color:#fff}
 
 .manual-link{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:14px 16px;border:1px solid #b4d9e6;border-radius:9px;background:linear-gradient(145deg,#c9e2eb,#8eafbd);color:#14212a;text-decoration:none;font-size:11px;font-weight:900;letter-spacing:.1em;box-shadow:inset 0 1px #fff9,0 3px 9px #0003}.manual-link:hover{color:#14212a;filter:brightness(1.08)}.manual-link:focus-visible{outline:3px solid #f08a36;outline-offset:3px}
  .privacy-strip{margin:10px 0 14px;padding:10px 13px;border:1px solid #8a713d;border-left:3px solid #f08a36;border-radius:8px;background:#29271f;color:#ffe6b7;font-size:11px;line-height:1.5}.privacy-strip strong{display:block;margin-bottom:3px;color:#ffb36e;font:900 9px ui-monospace,monospace;letter-spacing:.14em}
+
+/* Field readiness planner */
+#fieldReadiness{display:grid;gap:12px}
+.readiness-intro,.readiness-status,.readiness-progress{font-size:12px;line-height:1.55}
+.readiness-status{color:var(--moss);font-weight:700}
+.readiness-progress{font-weight:900;font-size:14px}
+.readiness-groups{display:grid;gap:10px}
+.readiness-group{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:13px}
+.readiness-group h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.readiness-check{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;font-size:12px;line-height:1.45;border-top:1px solid var(--line);cursor:pointer}
+.readiness-check input{width:19px;height:19px;flex:0 0 19px;accent-color:var(--rust);margin-top:1px}
+.readiness-custom-row{display:flex;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 9px;margin:6px 0}
+.readiness-custom-row .readiness-check{flex:1;border:0}
+.readiness-custom-row button{padding:7px 9px}
+#fieldReadiness h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+@media(min-width:680px){.readiness-groups{grid-template-columns:1fr 1fr}}
+
 </style>
 <meta name="theme-color" content="#101820">
 <link rel="manifest" href="./manifest.json">
@@ -427,6 +444,9 @@ button,.manual-link{border-radius:6px}
     <button type="button" class="tab" data-tab="backup" aria-controls="backup" aria-pressed="false">Backup</button>
   </div>
 
+  <div id="readiness" class="panel">
+    <div class="card"><h2>Field Readiness Planner</h2><p class="small">Prepare before departure. Keep a separate backup of this checklist.</p><div id="fieldReadiness"></div></div>
+  </div>
   <div id="tasks" class="panel active">
     <div class="card"><h2>Tasks — what needs doing</h2><div class="row"><input id="taskInput" type="text" placeholder="e.g. Check north trap line"><button id="addTask">Add</button></div><div id="taskList" class="list"></div></div>
   </div>
@@ -1982,6 +2002,7 @@ document.getElementById('runTxTests').onclick=async()=>{
 })();
 </script>
 <script src="./knowledge/ui.js"></script>
+<script src="./field-readiness.js"></script>
 
 <script>
 /* Android PWA install guidance. Browsers retain the final install confirmation. */
