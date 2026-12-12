@@ -83,3 +83,9 @@ Candidate review status: ready for automated validation against the production b
 - This environment could not reach GitHub from the local shell, and no GitHub Actions run was triggered. The new regression has therefore been added but its execution is **pending**; do not mark this follow-up test as passed until run locally or in an approved CI window.
 - The planner remains localStorage-based, not transactionally durable. Browser eviction, manual site-data clearing and simultaneous writes before storage events are delivered remain residual risks. Keep exporting separate backups.
 - Android installation remains user-confirmed. Browser and operating-system security rules do not permit a website to silently install itself; the current guided PWA flow can present an install prompt when the browser supports it, otherwise it gives the Chrome menu route.
+
+## Final consolidation note — 12 December
+- Updated the readiness test's terminal summary so it lists the storage-clear conflict and import-validation coverage now present in the harness.
+- Corrected the validator's service-worker cache assertion message to match the actual `harcom-field-companion-v0.9.17` revision.
+- The PR remains a draft. Its branch is still five commits behind `main`; do not merge or deploy until the base-branch divergence and CI policy are reconciled.
+- Latest verification boundary is unchanged: source edits and test cases are committed; the latest regression has not been executed in this session. The local environment cannot resolve GitHub, and no GitHub Actions or CircleCI jobs were launched.
