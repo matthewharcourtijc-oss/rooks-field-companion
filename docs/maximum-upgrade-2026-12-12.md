@@ -75,3 +75,11 @@ Candidate review status: ready for automated validation against the production b
 - Browser/Android consent remains mandatory. Silent installation is technically prohibited and is not attempted.
 - Service-worker cache bumped to `harcom-field-companion-v0.9.17` so existing installs fetch the updated installer and manifest.
 - Isolated V8 runtime checks passed for both modern and legacy install paths; all inline and application JavaScript parsed successfully. These checks do not replace real Chrome/Samsung Internet or physical S22 acceptance.
+
+## 12 December hardening continuation
+- Fixed a cross-tab edge case: a browser-wide `localStorage.clear()` event (`StorageEvent.key === null`) now locks an open planner window just like a direct change to the planner key. This prevents the stale window from continuing to edit against data another tab has cleared.
+- Added a dedicated regression case for the storage-clear event in `tests/field-readiness.mjs`.
+- Commits: `8966746028b7935b52886d70335edbd7665c3357` (fix) and `1aae75b96f3f5b947f0998743f2ba8205c6ccbc6` (test).
+- This environment could not reach GitHub from the local shell, and no GitHub Actions run was triggered. The new regression has therefore been added but its execution is **pending**; do not mark this follow-up test as passed until run locally or in an approved CI window.
+- The planner remains localStorage-based, not transactionally durable. Browser eviction, manual site-data clearing and simultaneous writes before storage events are delivered remain residual risks. Keep exporting separate backups.
+- Android installation remains user-confirmed. Browser and operating-system security rules do not permit a website to silently install itself; the current guided PWA flow can present an install prompt when the browser supports it, otherwise it gives the Chrome menu route.
