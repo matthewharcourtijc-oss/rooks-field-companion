@@ -172,7 +172,7 @@
         box.type = "checkbox";
         box.checked = state.checked[key] === true;
         box.disabled = corruptStoredData;
-        box.addEventListener("change", () => { state.checked[key] = box.checked; save(); });
+        box.addEventListener("change", () => { const previous = state.checked[key] === true; state.checked[key] = box.checked; if (!save()) { state.checked[key] = previous; box.checked = previous; updateProgress(); } });
         row.append(box, el("span", "", label));
         card.appendChild(row);
       });
@@ -186,14 +186,16 @@
       box.type = "checkbox";
       box.checked = item.done;
       box.disabled = corruptStoredData;
-      box.addEventListener("change", () => { item.done = box.checked; save(); });
+      box.addEventListener("change", () => { const previous = item.done; item.done = box.checked; if (!save()) { item.done = previous; box.checked = previous; updateProgress(); } });
       label.append(box, el("span", "", item.label));
       const remove = el("button", "danger", "Remove");
       remove.type = "button";
       remove.disabled = corruptStoredData;
       remove.addEventListener("click", () => {
+        const previous = state.custom.slice();
         state.custom = state.custom.filter(entry => entry.id !== item.id);
-        save(); render();
+        if (!save()) state.custom = previous;
+        render();
       });
       row.append(label, remove);
       customHost.appendChild(row);
@@ -208,9 +210,11 @@
       status.dataset.state = "warning";
       return;
     }
+    const previous = state.custom.slice();
     state.custom.push({ id: "custom-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8), label, done: false });
-    customInput.value = "";
-    save(); render();
+    if (save()) customInput.value = "";
+    else { state.custom = previous; customInput.value = label; }
+    render();
   });
   customInput.addEventListener("keydown", event => { if (event.key === "Enter") addButton.click(); });
 
@@ -247,9 +251,14 @@
         throw new Error("Unsupported or invalid checklist backup.");
       }
       if (!window.confirm("Replace this device's field-readiness checklist with the imported backup?")) return;
+      const previous = JSON.parse(JSON.stringify(state));
       Object.keys(state).forEach(key => delete state[key]);
       Object.assign(state, payload.data);
-      save(); render();
+      if (!save(true)) {
+        Object.keys(state).forEach(key => delete state[key]);
+        Object.assign(state, previous);
+      }
+      render();
     } catch (error) {
       status.textContent = error.message || "Could not read that checklist backup.";
       status.dataset.state = "warning";
@@ -257,7 +266,13 @@
   });
   resetButton.addEventListener("click", () => {
     if (!window.confirm("Reset all field-readiness checks on this device? Export a backup first if you want to keep them.")) return;
-    state.checked = {}; state.custom = []; save(true); render();
+    const previous = JSON.parse(JSON.stringify(state));
+    state.checked = {}; state.custom = [];
+    if (!save(true)) {
+      Object.keys(state).forEach(key => delete state[key]);
+      Object.assign(state, previous);
+    }
+    render();
   });
   load();
   addButton.disabled = corruptStoredData;
