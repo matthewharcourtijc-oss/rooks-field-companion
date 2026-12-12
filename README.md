@@ -1,3 +1,13 @@
+## Android install and first-run setup
+
+- The app is served from GitHub Pages over HTTPS and uses a stable web-app manifest identity (`id: "./"`) with the 192px and 512px HARCOM icons.
+- On a supported Android browser, the in-app **INSTALL APP** control appears only after the browser exposes a real install mechanism. It prefers the modern Web Install API when available and falls back to Chrome's `beforeinstallprompt` event.
+- The final install confirmation is always controlled by Android/the browser. A website cannot silently install itself or bypass the user's approval.
+- If the browser has not offered its install prompt yet, **HOW TO INSTALL** explains the Chrome menu route; the dedicated Chrome hand-off opens a separate page to avoid relaunching an already-installed PWA.
+- On first online visit, the service worker installs the complete declared app-shell cache. Wait for **offline cache ready**, then test once in Airplane mode before relying on it.
+- App-shell revision: `harcom-field-companion-v0.9.17`. Updates are staged by the service worker and do not forcibly replace an open session; close all app windows and reopen to allow a waiting update to activate.
+- Installation and offline caching are separate: installing the icon does not prove every resource is cached, and a successful cache does not replace independent backups.
+
 ## v0.9.14 — Offline Knowledge Library foundation
 
 - Added a dedicated IndexedDB knowledge database, separate from Tasks, Notes, Mission Logs and backups.
