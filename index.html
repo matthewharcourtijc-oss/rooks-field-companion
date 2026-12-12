@@ -2017,8 +2017,8 @@ document.getElementById('runTxTests').onclick=async()=>{
  const supportsWebInstall=typeof navigator.install==='function';
  if(!isAndroid||!secure)return;
  panel.hidden=false;
- function showInstalled(){
-   state.textContent='Installed on this device — launch Field Companion from your home screen.';
+ function showInstalled(message){
+   state.textContent=message||'Installed on this device — launch Field Companion from your home screen.';
    state.focus();
    installBtn.hidden=true;installBtn.disabled=true;installBtn.textContent='APP INSTALLED';
    stepsBtn.hidden=true;steps.hidden=true;
@@ -2052,8 +2052,7 @@ document.getElementById('runTxTests').onclick=async()=>{
    try{
      if(supportsWebInstall){
        await navigator.install();
-       state.textContent='Installation completed or the installed app was opened.';
-       showInstalled();
+       showInstalled('Installation completed or an existing app was opened. Launch Field Companion from your home screen.');
        return;
      }
      if(deferredPrompt){
