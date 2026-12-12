@@ -208,4 +208,4 @@ function boot(seed = {}) {
   assert.equal(app.revoked, true, "download URL should be revoked after the grace period");
 }
 
-console.log("Field readiness runtime checks: PASS (normal save, custom checks, quota rollback, corrupt-data recovery, export lifecycle).");
+console.log("Field readiness runtime checks: PASS (normal save, custom checks, quota rollback, corrupt-data recovery, stale-tab locking, storage-clear conflict, import validation, export lifecycle).");
