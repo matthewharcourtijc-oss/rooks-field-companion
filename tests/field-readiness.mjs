@@ -143,6 +143,34 @@ function boot(seed = {}) {
   assert.match(app.status().textContent, /Saved separately|Saved on this device/, "successful recovery reset must report saved state");
 }
 
+// Valid imports replace the planner state only after confirmation; invalid imports leave it untouched.
+{
+  const app = boot();
+  const fileInput = app.actions().children[3];
+  const payload = {
+    format: "HARCOM_FIELD_READINESS_BACKUP",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: { checked: { "before:0": true }, custom: [{ id: "battery-check", label: "Check spare batteries", done: false }], savedAt: null }
+  };
+  const raw = JSON.stringify(payload);
+  fileInput.files = [{ size: raw.length, text: async () => raw }];
+  await fileInput.listeners.change();
+  const imported = JSON.parse(app.storage.raw("harcom_field_readiness_v1"));
+  assert.equal(imported.checked["before:0"], true, "valid import must restore checked state");
+  assert.equal(imported.custom[0].label, "Check spare batteries", "valid import must restore custom checks");
+
+  const beforeInvalid = app.storage.raw("harcom_field_readiness_v1");
+  const invalid = { ...payload, data: { checked: {}, custom: [
+    { id: "duplicate", label: "First", done: false },
+    { id: "duplicate", label: "Second", done: false }
+  ], savedAt: null } };
+  const invalidRaw = JSON.stringify(invalid);
+  fileInput.files = [{ size: invalidRaw.length, text: async () => invalidRaw }];
+  await fileInput.listeners.change();
+  assert.equal(app.storage.raw("harcom_field_readiness_v1"), beforeInvalid, "invalid import must not alter saved data");
+}
+
 // Export must request a download and defer object-URL cleanup.
 {
   const app = boot();
