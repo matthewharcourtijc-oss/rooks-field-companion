@@ -27,7 +27,7 @@ assert.ok(deployJob.includes("needs: validate") &&
 
 assert.ok(html.includes("Field Companion | HARCOM Industries"), "app title/brand mismatch");
 assert.match(html, /data-release="0\.9\.9"/, "HTML release metadata must match the v0.9.9 app release");
-assert.match(worker, /harcom-field-companion-v0\.9\.15/, "service-worker cache revision must be v0.9.15");
+assert.match(worker, /harcom-field-companion-v0\.9\.16/, "service-worker cache revision must be v0.9.16");
 assert.ok(readme.includes("v0.9.5 — HARCOM Ownership & Provenance"), "README ownership history missing");
 assert.ok(readme.includes("v0.9.9 — Dangerous fungi & berries guide"), "README dangerous-species release note missing");
 assert.ok(html.includes('id="toxic-plants"'), "dangerous fungi and berries section missing");
@@ -91,7 +91,7 @@ assert.match(html, /addEventListener\('input',update\)/, "manual search input ha
 assert.ok(html.includes('id="manualSearchCount"'), "manual search result status missing");
 
 const requiredIds = [
-  "tasks", "notes", "log", "guide", "backup",
+  "readiness", "tasks", "notes", "log", "guide", "backup",
   "priorities", "fieldcraft", "trauma", "remote-care", "firstaid",
   "shelter", "fire", "water", "sanitation", "food", "fungi", "toxic-plants",
   "navigation", "weather", "rescue", "kit",
@@ -101,6 +101,9 @@ const requiredIds = [
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const idSet = new Set(ids);
 assert.ok(idSet.has("library"), "offline knowledge library panel missing");
+assert.ok(html.includes('id="fieldReadiness"'), "readiness planner mount point missing");
+assert.ok(html.includes('src="./field-readiness.js"'), "readiness planner script missing");
+assert.ok(worker.includes('"./field-readiness.js"'), "readiness planner must be precached");
 for (const id of requiredIds) {
   assert.ok(idSet.has(id), "missing required panel or manual section: " + id);
 }
@@ -157,7 +160,8 @@ for (const path of shellPaths) {
   assert.ok(fs.existsSync(path), "offline app shell asset is missing: " + path);
 }
 assert.match(worker, /await cache\.put/);
-assert.match(worker, /self\.clients\.claim/);
+assert.doesNotMatch(worker, /self\.skipWaiting\s*\(/, "updates must not force takeover of an open app session");
+assert.doesNotMatch(worker, /self\.clients\.claim\s*\(/, "updates must not claim existing pages mid-session");
 
 
 // Exercise offline search behaviour with a small DOM test double.
