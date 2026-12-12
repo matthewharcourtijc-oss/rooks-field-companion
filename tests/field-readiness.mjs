@@ -160,6 +160,16 @@ function boot(seed = {}) {
   assert.match(app.status().textContent, /Another app window changed/, "stale tab must explain the conflict");
 }
 
+// A browser-wide localStorage.clear() event must also lock a stale planner window.
+{
+  const app = boot();
+  app.dispatchStorage({ key: null, oldValue: null, newValue: null });
+  assert.equal(app.addRow().children[1].disabled, true, "storage clear must lock stale custom edits");
+  const checkbox = app.groups().children[0].children[1].children[0];
+  assert.equal(checkbox.disabled, true, "storage clear must lock stale checklist edits");
+  assert.match(app.status().textContent, /Another app window changed/, "storage clear must explain the conflict");
+}
+
 // Valid imports replace the planner state only after confirmation; invalid imports leave it untouched.
 {
   const app = boot();
