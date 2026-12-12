@@ -12,4 +12,143 @@ assert.ok(source.includes("textContent = text") && !source.includes("innerHTML")
 assert.ok(source.includes("file.size > 128 * 1024"), "imports must have a strict size limit");
 assert.ok(source.includes("window.confirm"), "destructive import/reset must require confirmation");
 assert.ok(source.includes("replaceChildren"), "rendering must replace content safely");
-console.log("Field readiness static checks: PASS");
+assert.ok(source.includes("localStorage.getItem(KEY) !== serialized"), "saved data must be read back before success");
+assert.ok(source.includes("KEY + \".recovery\""), "damaged source data must be retained separately before replacement");
+assert.ok(source.includes("if (corruptStoredData && !allowReplace)"), "damaged data must block ordinary writes");
+assert.ok(source.includes("setTimeout(() => URL.revokeObjectURL(url), 1500)"), "download URL must not be revoked immediately");
+assert.ok(source.includes("if (!save(true))"), "confirmed replacement must handle persistence failure");
+
+class FakeElement {
+  constructor(tag) {
+    this.tagName = tag;
+    this.children = [];
+    this.listeners = {};
+    this.dataset = {};
+    this.attributes = {};
+    this.value = "";
+    this.files = [];
+    this.disabled = false;
+    this.hidden = false;
+    this.checked = false;
+    this.textContent = "";
+    this.className = "";
+  }
+  append(...nodes) { this.children.push(...nodes); }
+  appendChild(node) { this.children.push(node); return node; }
+  replaceChildren(...nodes) { this.children = [...nodes]; }
+  addEventListener(type, callback) { this.listeners[type] = callback; }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  click() { if (this.disabled) return; if (this.listeners.click) return this.listeners.click(); }
+  remove() { this.removed = true; }
+  querySelector(selector) {
+    const wanted = selector.startsWith(".") ? selector.slice(1) : selector;
+    const visit = node => {
+      if ((node.className || "").split(/\\s+/).includes(wanted)) return node;
+      for (const child of node.children || []) { const found = visit(child); if (found) return found; }
+      return null;
+    };
+    return visit(this);
+  }
+}
+function makeStorage(seed = {}) {
+  const values = new Map(Object.entries(seed));
+  let failWrites = false;
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { if (failWrites) throw new Error("quota exceeded"); values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+    setFail(value) { failWrites = value; },
+    raw(key) { return values.get(key) ?? null; }
+  };
+}
+function boot(seed = {}) {
+  const storage = makeStorage(seed);
+  const host = new FakeElement("div");
+  const all = [];
+  const document = {
+    body: new FakeElement("body"),
+    getElementById(id) { return id === "fieldReadiness" ? host : null; },
+    createElement(tag) { const node = new FakeElement(tag); all.push(node); return node; }
+  };
+  let confirmAnswer = true;
+  let revoked = false;
+  let scheduled = null;
+  const url = {
+    createObjectURL() { return "blob:test-backup"; },
+    revokeObjectURL() { revoked = true; }
+  };
+  const window = {
+    confirm() { return confirmAnswer; },
+    setTimeout(callback) { scheduled = callback; return 1; }
+  };
+  vm.runInNewContext(source, {
+    document, window, localStorage: storage, URL: url,
+    Blob: class Blob { constructor(parts, options) { this.parts = parts; this.type = options.type; } },
+    Date, Math, JSON, Object, Array, String, Error
+  }, { filename: "field-readiness.js" });
+  const find = (tag, predicate = () => true) => all.find(node => node.tagName === tag && predicate(node));
+  const status = () => host.children[1];
+  const groups = () => host.children[3];
+  const addRow = () => host.querySelector(".readiness-add");
+  const actions = () => host.children[7];
+  return { storage, host, all, find, status, groups, addRow, actions, window,
+    setConfirm(value) { confirmAnswer = value; },
+    get revoked() { return revoked; },
+    runScheduled() { if (scheduled) scheduled(); }
+  };
+}
+
+// Normal persistence and custom item creation.
+{
+  const app = boot();
+  const firstCheckbox = app.groups().children[0].children[1].children[0];
+  firstCheckbox.checked = true;
+  firstCheckbox.listeners.change();
+  const stored = JSON.parse(app.storage.raw("harcom_field_readiness_v1"));
+  assert.equal(stored.checked["before:0"], true, "check changes must persist");
+  const customInput = app.addRow().children[0];
+  const addButton = app.addRow().children[1];
+  customInput.value = "Check spare batteries";
+  addButton.click();
+  const updated = JSON.parse(app.storage.raw("harcom_field_readiness_v1"));
+  assert.equal(updated.custom.length, 1, "custom check must persist");
+  assert.equal(updated.custom[0].label, "Check spare batteries");
+}
+
+// A quota failure must not leave the UI claiming an unsaved check is complete.
+{
+  const app = boot();
+  app.storage.setFail(true);
+  const firstCheckbox = app.groups().children[0].children[1].children[0];
+  firstCheckbox.checked = true;
+  firstCheckbox.listeners.change();
+  assert.equal(firstCheckbox.checked, false, "failed save must revert the visible checkbox");
+  assert.match(app.status().textContent, /Could not save|quota exceeded/, "failed save must be visible");
+}
+
+// Corrupt data must be locked and preserved before an explicitly confirmed reset.
+{
+  const damaged = "{not-valid-json";
+  const app = boot({ harcom_field_readiness_v1: damaged });
+  assert.equal(app.addRow().children[1].disabled, true, "ordinary edits must be locked while saved data is damaged");
+  const checkbox = app.groups().children[0].children[1].children[0];
+  assert.equal(checkbox.disabled, true, "saved checks must be locked while damaged data is present");
+  const reset = app.actions().children[2];
+  reset.click();
+  assert.equal(app.storage.raw("harcom_field_readiness_v1.recovery"), damaged, "original damaged bytes must be preserved");
+  const recovered = JSON.parse(app.storage.raw("harcom_field_readiness_v1"));
+  assert.equal(recovered.custom.length, 0, "confirmed reset must write a valid empty state");
+  assert.match(app.status().textContent, /Saved separately|Saved on this device/, "successful recovery reset must report saved state");
+}
+
+// Export must request a download and defer object-URL cleanup.
+{
+  const app = boot();
+  app.actions().children[0].click();
+  assert.match(app.status().textContent, /download requested/, "export must not claim the file was saved before user verification");
+  assert.equal(app.revoked, false, "download URL must remain alive briefly for the browser download");
+  app.runScheduled();
+  assert.equal(app.revoked, true, "download URL should be revoked after the grace period");
+}
+
+console.log("Field readiness runtime checks: PASS (normal save, custom checks, quota rollback, corrupt-data recovery, export lifecycle).");
