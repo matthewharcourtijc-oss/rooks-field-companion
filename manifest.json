@@ -1,7 +1,7 @@
 {
   "name": "HARCOM Industries — Field Companion",
   "short_name": "HARCOM Field",
-  "description": "HARCOM Industries' offline-first field companion with practical knowledge, personal tools and an illustrated field manual.",
+  "description": "HARCOM Industries offline-first field companion. Install once, then use field tools and the local knowledge library offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -27,5 +27,7 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "./",
+  "prefer_related_applications": false
 }
