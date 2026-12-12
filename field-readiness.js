@@ -59,7 +59,7 @@
         !value.checked || typeof value.checked !== "object" || Array.isArray(value.checked) ||
         !Array.isArray(value.custom) || value.custom.length > MAX_ITEMS) return false;
     const checkKeys = Object.keys(value.checked);
-    if (!checkKeys.every(key => /^(before|clothing|water-food|navigation|safety):\\d+$/.test(key) &&
+    if (!checkKeys.every(key => /^(before|clothing|water-food|navigation|safety):\d+$/.test(key) &&
         typeof value.checked[key] === "boolean")) return false;
     const ids = new Set();
     return value.custom.every(item => {
