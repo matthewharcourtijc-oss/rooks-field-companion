@@ -228,7 +228,7 @@
       const box = el("input");
       box.type = "checkbox";
       box.checked = item.done;
-      box.disabled = corruptStoredData;
+      box.disabled = corruptStoredData || externalConflict;
       box.addEventListener("change", () => { const previous = item.done; item.done = box.checked; if (!save()) { item.done = previous; box.checked = previous; updateProgress(); } });
       label.append(box, el("span", "", item.label));
       const remove = el("button", "danger", "Remove");
