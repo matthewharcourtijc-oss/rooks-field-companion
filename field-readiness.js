@@ -55,12 +55,21 @@
     return node;
   };
   function validState(value) {
-    return !!value && typeof value === "object" && !Array.isArray(value) &&
-      value.checked && typeof value.checked === "object" && !Array.isArray(value.checked) &&
-      Array.isArray(value.custom) && value.custom.length <= MAX_ITEMS &&
-      value.custom.every(item => item && typeof item.id === "string" &&
-        typeof item.label === "string" && item.label.trim().length > 0 &&
-        item.label.length <= MAX_LABEL && typeof item.done === "boolean");
+    if (!value || typeof value !== "object" || Array.isArray(value) ||
+        !value.checked || typeof value.checked !== "object" || Array.isArray(value.checked) ||
+        !Array.isArray(value.custom) || value.custom.length > MAX_ITEMS) return false;
+    const checkKeys = Object.keys(value.checked);
+    if (!checkKeys.every(key => /^(before|clothing|water-food|navigation|safety):\\d+$/.test(key) &&
+        typeof value.checked[key] === "boolean")) return false;
+    const ids = new Set();
+    return value.custom.every(item => {
+      if (!item || typeof item.id !== "string" || !item.id || item.id.length > 80 ||
+          ids.has(item.id) || typeof item.label !== "string" ||
+          item.label.trim().length === 0 || item.label.length > MAX_LABEL ||
+          typeof item.done !== "boolean") return false;
+      ids.add(item.id);
+      return true;
+    });
   }
   function load() {
     try {
