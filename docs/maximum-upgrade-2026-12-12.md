@@ -49,3 +49,9 @@ Do not merge or deploy until static checks, full existing tests, physical-device
 - Browser storage can still be evicted or cleared. The app cannot guarantee persistence without an independently stored backup.
 - A browser download request is not proof that the file reached durable storage; the user must check Downloads and keep a second copy.
 - The Node VM tests cover the implemented failure paths but have not been executed yet. They are not a substitute for a real browser test.
+
+## Further reliability batch
+- Cross-tab storage events now lock a stale planner window after another window changes the saved checklist. The stale page must reload before editing, preventing silent last-writer-wins data loss.
+- The runtime harness includes a stale-tab conflict test.
+- Startup now checks browser storage persistence support, requests persistent storage where available, and reports approximate storage usage/quota. A grant reduces automatic eviction risk but is explicitly not described as a backup or absolute guarantee.
+- Existing planner storage remains the dedicated localStorage key. IndexedDB migration is still a future hardening task; no claim of transactional durability is made.
