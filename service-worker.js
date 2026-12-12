@@ -17,12 +17,12 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(
-      keys
-        .filter(key => key.startsWith("harcom-field-companion-") && key !== CACHE_NAME)
-        .map(key => caches.delete(key))
+    const previousCaches = keys.filter(key =>
+      key.startsWith("harcom-field-companion-") && key !== CACHE_NAME
     );
-    // Do not take control of already-open pages mid-session; normal lifecycle is safer.
+    await Promise.all(previousCaches.map(key => caches.delete(key)));
+    if (previousCaches.length === 0) await self.clients.claim();
+    // During upgrades, the old worker has already waited for its clients to close.
   })());
 });
 
