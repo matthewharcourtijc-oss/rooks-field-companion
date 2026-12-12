@@ -62,3 +62,5 @@ Do not merge or deploy until static checks, full existing tests, physical-device
 - The combined candidate is still a draft. The main branch remains unchanged.
 - Final CI must execute the original app validator, knowledge structural/runtime suites, readiness runtime harness and Chromium offline/browser suite.
 - Merge/deploy only after all checks pass and the final review confirms the existing personal-data boundary. If any test fails, fix the candidate and rerun only the necessary validation.
+
+Candidate review status: ready for automated validation against the production base; no production release has been made.
