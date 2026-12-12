@@ -48,6 +48,7 @@
   let storageAvailable = true;
   let corruptStoredData = false;
   let corruptRaw = null;
+  let externalConflict = false;
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -96,6 +97,11 @@
     }
   }
   function save(allowReplace = false) {
+    if (externalConflict) {
+      status.textContent = "Another app window changed this checklist. Saving is locked to prevent overwriting newer data. Reload this page to continue.";
+      status.dataset.state = "warning";
+      return false;
+    }
     if (corruptStoredData && !allowReplace) {
       status.textContent = "Save blocked to protect damaged existing data. Import a valid backup or choose confirmed reset.";
       status.dataset.state = "warning";
@@ -180,7 +186,7 @@
         const box = el("input");
         box.type = "checkbox";
         box.checked = state.checked[key] === true;
-        box.disabled = corruptStoredData;
+        box.disabled = corruptStoredData || externalConflict;
         box.addEventListener("change", () => { const previous = state.checked[key] === true; state.checked[key] = box.checked; if (!save()) { state.checked[key] = previous; box.checked = previous; updateProgress(); } });
         row.append(box, el("span", "", label));
         card.appendChild(row);
@@ -199,7 +205,7 @@
       label.append(box, el("span", "", item.label));
       const remove = el("button", "danger", "Remove");
       remove.type = "button";
-      remove.disabled = corruptStoredData;
+      remove.disabled = corruptStoredData || externalConflict;
       remove.addEventListener("click", () => {
         const previous = state.custom.slice();
         state.custom = state.custom.filter(entry => entry.id !== item.id);
@@ -212,7 +218,7 @@
     updateProgress();
   }
   addButton.addEventListener("click", () => {
-    if (corruptStoredData) { status.textContent = "Checklist changes are locked until damaged data is recovered."; status.dataset.state = "warning"; return; }
+    if (corruptStoredData || externalConflict) { status.textContent = "Checklist changes are locked until saved data is recovered or this page is reloaded."; status.dataset.state = "warning"; return; }
     const label = customInput.value.trim();
     if (!label || label.length > MAX_LABEL || state.custom.length >= MAX_ITEMS) {
       status.textContent = "Enter a check up to " + MAX_LABEL + " characters; maximum " + MAX_ITEMS + " custom checks.";
@@ -283,9 +289,19 @@
     }
     render();
   });
+  window.addEventListener("storage", event => {
+    if (event.key !== KEY || event.newValue === event.oldValue) return;
+    externalConflict = true;
+    addButton.disabled = true;
+    customInput.disabled = true;
+    render();
+    status.textContent = "Another app window changed this checklist. Reload this page to use the latest saved version; edits are locked to prevent lost updates.";
+    status.dataset.state = "warning";
+  });
+
   load();
-  addButton.disabled = corruptStoredData;
-  customInput.disabled = corruptStoredData;
+  addButton.disabled = corruptStoredData || externalConflict;
+  customInput.disabled = corruptStoredData || externalConflict;
   render();
   if (storageAvailable) {
     status.textContent = "Saved separately on this device. Export a backup to move it.";
