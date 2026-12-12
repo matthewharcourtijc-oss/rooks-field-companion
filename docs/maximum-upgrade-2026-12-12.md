@@ -42,3 +42,10 @@ Do not merge or deploy until static checks, full existing tests, physical-device
 - GitHub Actions remains deliberately untriggered to conserve the monthly allowance.
 - Browser/Chromium interaction tests and physical S22 acceptance remain pending.
 - The knowledge-library base PR #25 remains a separate draft prerequisite with independent safety/content review outstanding.
+
+## Remaining hardening work — not yet complete
+- The planner still uses its own isolated `localStorage` key. Read-back verification and recovery copies improve failure handling, but this is not equivalent to an IndexedDB transaction with strict durability.
+- Multi-tab concurrent editing is not yet protected by a cross-tab lock or transactional conflict check.
+- Browser storage can still be evicted or cleared. The app cannot guarantee persistence without an independently stored backup.
+- A browser download request is not proof that the file reached durable storage; the user must check Downloads and keep a second copy.
+- The Node VM tests cover the implemented failure paths but have not been executed yet. They are not a substitute for a real browser test.
