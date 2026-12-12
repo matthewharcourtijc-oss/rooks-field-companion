@@ -322,6 +322,8 @@
     externalConflict = true;
     addButton.disabled = true;
     customInput.disabled = true;
+    importButton.disabled = true;
+    resetButton.disabled = true;
     render();
     status.textContent = "Another app window changed this checklist. Reload this page to use the latest saved version; edits are locked to prevent lost updates.";
     status.dataset.state = "warning";
