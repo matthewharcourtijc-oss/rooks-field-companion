@@ -55,3 +55,10 @@ Do not merge or deploy until static checks, full existing tests, physical-device
 - The runtime harness includes a stale-tab conflict test.
 - Startup now checks browser storage persistence support, requests persistent storage where available, and reports approximate storage usage/quota. A grant reduces automatic eviction risk but is explicitly not described as a backup or absolute guarantee.
 - Existing planner storage remains the dedicated localStorage key. IndexedDB migration is still a future hardening task; no claim of transactional durability is made.
+
+## Final candidate integration gate
+- PR #29 now targets `main` so its aggregate candidate includes the offline Knowledge Engine and the Readiness Planner in one reviewable change set.
+- This supersedes the separate PR #25 draft for release evaluation; do not merge the two independently.
+- The combined candidate is still a draft. The main branch remains unchanged.
+- Final CI must execute the original app validator, knowledge structural/runtime suites, readiness runtime harness and Chromium offline/browser suite.
+- Merge/deploy only after all checks pass and the final review confirms the existing personal-data boundary. If any test fails, fix the candidate and rerun only the necessary validation.
