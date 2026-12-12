@@ -243,10 +243,11 @@ assert.ok(html.includes("Add to Home screen"), "manual Android installation fall
 const installElements = new Map();
 for (const id of ["installPanel","installAppBtn","installStepsBtn","installSteps","installState"]) {
   installElements.set(id, {
-    id, hidden: id === "installPanel" || id === "installSteps",
+    id, hidden: id === "installPanel" || id === "installSteps" || id === "installAppBtn",
     disabled: false, textContent: "", listeners: {}, attributes: {},
     addEventListener(type, callback) { this.listeners[type] = callback; },
-    setAttribute(name, value) { this.attributes[name] = value; }
+    setAttribute(name, value) { this.attributes[name] = value; },
+    focus() { this.focused = true; }
   });
 }
 const installWindowEvents = {};
@@ -268,6 +269,7 @@ const installStepsButton = installElements.get("installStepsBtn");
 const installSteps = installElements.get("installSteps");
 const installState = installElements.get("installState");
 assert.equal(installPanel.hidden, false, "Android install panel should be visible on secure Android origins");
+assert.equal(installButton.hidden, true, "install control must stay hidden until the browser offers an install API or prompt");
 let promptCalled = false;
 const promptEvent = {
   prevented: false,
@@ -324,6 +326,6 @@ assert.equal(nativeInstallButton.hidden, false, "modern install API should revea
 await nativeInstallButton.listeners.click();
 assert.equal(nativeInstallCalls, 1, "modern navigator.install API should be called from the user click");
 assert.equal(nativeInstallButton.hidden, true, "successful modern installation should hide the install control");
-assert.match(nativeInstallState.textContent, /Installed on this device/, "modern installation success should be reported");
+assert.match(nativeInstallState.textContent, /Installation completed or an existing app was opened/, "modern installation outcome should be reported accurately");
 
 console.log("HARCOM Field Companion v0.9.9 validation passed: " + ids.length + " unique IDs, " + links.length + " valid in-page links, " + diagrams.length + " inline diagrams.");
