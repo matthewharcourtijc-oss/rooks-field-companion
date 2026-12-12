@@ -64,3 +64,14 @@ Do not merge or deploy until static checks, full existing tests, physical-device
 - Merge/deploy only after all checks pass and the final review confirms the existing personal-data boundary. If any test fails, fix the candidate and rerun only the necessary validation.
 
 Candidate review status: ready for automated validation against the production base; no production release has been made.
+
+
+## Android installation hardening — 2026-12-13
+- Manifest now declares a stable same-origin app identity (`id: "./"`) and explicitly sets `prefer_related_applications: false`.
+- The Android install control remains hidden until the browser actually exposes a supported installation mechanism; no fake/non-functional install button is shown.
+- Added feature-detected support for the modern Web Install API, called directly from the user's tap, with `beforeinstallprompt` retained as the Chromium fallback.
+- Installation outcomes, cancellation and errors are reported accessibly; status receives focus before the install control is hidden.
+- The existing manual Chrome hand-off and step-by-step fallback remain available when browser install criteria/engagement heuristics have not yet been met.
+- Browser/Android consent remains mandatory. Silent installation is technically prohibited and is not attempted.
+- Service-worker cache bumped to `harcom-field-companion-v0.9.17` so existing installs fetch the updated installer and manifest.
+- Isolated V8 runtime checks passed for both modern and legacy install paths; all inline and application JavaScript parsed successfully. These checks do not replace real Chrome/Samsung Internet or physical S22 acceptance.
