@@ -46,6 +46,8 @@
 
   const state = { checked: {}, custom: [], savedAt: null };
   let storageAvailable = true;
+  let corruptStoredData = false;
+  let corruptRaw = null;
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -64,28 +66,62 @@
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (!validState(parsed)) throw new Error("Saved readiness data is invalid.");
+      let parsed;
+      try { parsed = JSON.parse(raw); } catch (_) {
+        corruptStoredData = true;
+        corruptRaw = raw;
+        throw new Error("Saved readiness data is not valid JSON.");
+      }
+      if (!validState(parsed)) {
+        corruptStoredData = true;
+        corruptRaw = raw;
+        throw new Error("Saved readiness data does not match the expected format.");
+      }
       Object.assign(state, parsed);
     } catch (error) {
       storageAvailable = false;
-      status.textContent = "Local saving unavailable or saved data is invalid. Export/import controls remain available where possible.";
+      status.textContent = corruptStoredData
+        ? "Saved checklist data is damaged. Changes are locked to protect it. Import a known-good backup or use confirmed reset; the original will be retained as a recovery copy."
+        : "Local saving is unavailable. Export a backup if the checklist is still visible.";
       status.dataset.state = "warning";
     }
   }
-  function save() {
+  function save(allowReplace = false) {
+    if (corruptStoredData && !allowReplace) {
+      status.textContent = "Save blocked to protect damaged existing data. Import a valid backup or choose confirmed reset.";
+      status.dataset.state = "warning";
+      return false;
+    }
     state.savedAt = new Date().toISOString();
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      if (corruptStoredData && corruptRaw !== null) {
+        const recoveryKey = KEY + ".recovery";
+        const existingRecovery = localStorage.getItem(recoveryKey);
+        if (existingRecovery !== null && existingRecovery !== corruptRaw) {
+          throw new Error("An earlier recovery copy already exists; refusing to replace it.");
+        }
+        if (existingRecovery === null) localStorage.setItem(recoveryKey, corruptRaw);
+        if (localStorage.getItem(recoveryKey) !== corruptRaw) {
+          throw new Error("Recovery copy could not be verified.");
+        }
+      }
+      const serialized = JSON.stringify(state);
+      localStorage.setItem(KEY, serialized);
+      if (localStorage.getItem(KEY) !== serialized) throw new Error("Saved checklist read-back failed.");
       status.textContent = "Saved on this device only.";
       status.dataset.state = "ok";
       storageAvailable = true;
-    } catch (_) {
+      corruptStoredData = false;
+      corruptRaw = null;
+      return true;
+    } catch (error) {
       storageAvailable = false;
-      status.textContent = "Could not save on this device. Export a backup before leaving.";
+      status.textContent = error.message || "Could not save on this device. Export a backup before leaving.";
       status.dataset.state = "warning";
+      return false;
+    } finally {
+      updateProgress();
     }
-    updateProgress();
   }
   function itemKey(groupId, index) { return groupId + ":" + index; }
   const status = el("p", "readiness-status", "Loading local checklist…");
@@ -135,6 +171,7 @@
         const box = el("input");
         box.type = "checkbox";
         box.checked = state.checked[key] === true;
+        box.disabled = corruptStoredData;
         box.addEventListener("change", () => { state.checked[key] = box.checked; save(); });
         row.append(box, el("span", "", label));
         card.appendChild(row);
@@ -148,10 +185,12 @@
       const box = el("input");
       box.type = "checkbox";
       box.checked = item.done;
+      box.disabled = corruptStoredData;
       box.addEventListener("change", () => { item.done = box.checked; save(); });
       label.append(box, el("span", "", item.label));
       const remove = el("button", "danger", "Remove");
       remove.type = "button";
+      remove.disabled = corruptStoredData;
       remove.addEventListener("click", () => {
         state.custom = state.custom.filter(entry => entry.id !== item.id);
         save(); render();
@@ -162,6 +201,7 @@
     updateProgress();
   }
   addButton.addEventListener("click", () => {
+    if (corruptStoredData) { status.textContent = "Checklist changes are locked until damaged data is recovered."; status.dataset.state = "warning"; return; }
     const label = customInput.value.trim();
     if (!label || label.length > MAX_LABEL || state.custom.length >= MAX_ITEMS) {
       status.textContent = "Enter a check up to " + MAX_LABEL + " characters; maximum " + MAX_ITEMS + " custom checks.";
@@ -175,15 +215,22 @@
   customInput.addEventListener("keydown", event => { if (event.key === "Enter") addButton.click(); });
 
   exportButton.addEventListener("click", () => {
-    const payload = { format: "HARCOM_FIELD_READINESS_BACKUP", version: 1, exportedAt: new Date().toISOString(), data: state };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = el("a");
-    link.href = url; link.download = "harcom-field-readiness-backup.json";
-    document.body.appendChild(link); link.click(); link.remove();
-    URL.revokeObjectURL(url);
-    status.textContent = "Checklist backup exported. Store it somewhere safe.";
-    status.dataset.state = "ok";
+    let url = null;
+    try {
+      const payload = { format: "HARCOM_FIELD_READINESS_BACKUP", version: 1, exportedAt: new Date().toISOString(), data: state };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      url = URL.createObjectURL(blob);
+      const link = el("a");
+      link.href = url; link.download = "harcom-field-readiness-backup.json";
+      document.body.appendChild(link); link.click(); link.remove();
+      status.textContent = "Backup download requested. Check Downloads before leaving.";
+      status.dataset.state = "ok";
+    } catch (_) {
+      status.textContent = "Backup export could not be started. Your saved checklist has not been changed.";
+      status.dataset.state = "warning";
+    } finally {
+      if (url) window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
   });
   importButton.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", async () => {
@@ -210,9 +257,11 @@
   });
   resetButton.addEventListener("click", () => {
     if (!window.confirm("Reset all field-readiness checks on this device? Export a backup first if you want to keep them.")) return;
-    state.checked = {}; state.custom = []; save(); render();
+    state.checked = {}; state.custom = []; save(true); render();
   });
   load();
+  addButton.disabled = corruptStoredData;
+  customInput.disabled = corruptStoredData;
   render();
   if (storageAvailable) {
     status.textContent = "Saved separately on this device. Export a backup to move it.";
