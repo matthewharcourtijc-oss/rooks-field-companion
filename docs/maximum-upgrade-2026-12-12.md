@@ -1,7 +1,7 @@
 # Maximum Field Companion upgrade — implementation record
 
 **Branch:** `upgrade/max-field-companion-v1-2026-12-12`  
-**Base:** expanded knowledge-engine candidate `df955358f9caa0c2f45650f11ebb12322999d729`  
+**Base:** `main`; combined candidate includes the expanded knowledge engine and readiness planner  
 **Status:** development implementation; no merge or production deployment.
 
 ## Delivered in this branch
@@ -66,7 +66,7 @@ Do not merge or deploy until static checks, full existing tests, physical-device
 Candidate review status: ready for automated validation against the production base; no production release has been made.
 
 
-## Android installation hardening — 2026-12-13
+## Android installation hardening — 2026-12-12
 - Manifest now declares a stable same-origin app identity (`id: "./"`) and explicitly sets `prefer_related_applications: false`.
 - The Android install control remains hidden until the browser actually exposes a supported installation mechanism; no fake/non-functional install button is shown.
 - Added feature-detected support for the modern Web Install API, called directly from the user's tap, with `beforeinstallprompt` retained as the Chromium fallback.
