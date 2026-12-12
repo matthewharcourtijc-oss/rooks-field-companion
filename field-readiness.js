@@ -138,6 +138,34 @@
       updateProgress();
     }
   }
+  async function assessBrowserStorage() {
+    if (typeof navigator === "undefined" || !navigator.storage) {
+      return "Browser storage protection is unavailable. Export a backup regularly.";
+    }
+    try {
+      let persistent = false;
+      if (typeof navigator.storage.persisted === "function") {
+        persistent = await navigator.storage.persisted();
+      }
+      if (!persistent && typeof navigator.storage.persist === "function") {
+        persistent = await navigator.storage.persist();
+      }
+      let usageText = "";
+      if (typeof navigator.storage.estimate === "function") {
+        const estimate = await navigator.storage.estimate();
+        if (Number.isFinite(estimate.usage) && Number.isFinite(estimate.quota) && estimate.quota > 0) {
+          const percent = Math.min(100, Math.round((estimate.usage / estimate.quota) * 100));
+          usageText = " Approximate browser storage use: " + percent + "%.";
+        }
+      }
+      return (persistent
+        ? "Browser granted persistent storage; this reduces automatic eviction but is not a backup."
+        : "Best-effort browser storage; the browser may evict data. Export a backup regularly.") + usageText;
+    } catch (_) {
+      return "Storage protection status could not be confirmed. Export a backup regularly.";
+    }
+  }
+
   function itemKey(groupId, index) { return groupId + ":" + index; }
   const status = el("p", "readiness-status", "Loading local checklist…");
   const progress = el("p", "readiness-progress", "");
@@ -304,7 +332,12 @@
   customInput.disabled = corruptStoredData || externalConflict;
   render();
   if (storageAvailable) {
-    status.textContent = "Saved separately on this device. Export a backup to move it.";
+    status.textContent = "Saved separately on this device. Checking browser storage protection…";
     status.dataset.state = "ok";
+    assessBrowserStorage().then(message => {
+      if (storageAvailable && !corruptStoredData && !externalConflict) {
+        status.textContent = "Saved separately on this device. " + message;
+      }
+    });
   }
 })();
