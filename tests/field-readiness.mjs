@@ -43,7 +43,7 @@ class FakeElement {
   querySelector(selector) {
     const wanted = selector.startsWith(".") ? selector.slice(1) : selector;
     const visit = node => {
-      if ((node.className || "").split(/\\s+/).includes(wanted)) return node;
+      if ((node.className || "").split(/\s+/).includes(wanted)) return node;
       for (const child of node.children || []) { const found = visit(child); if (found) return found; }
       return null;
     };
