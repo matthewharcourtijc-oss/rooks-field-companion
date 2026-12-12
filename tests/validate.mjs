@@ -289,8 +289,6 @@ assert.equal(installButton.textContent, "APP INSTALLED");
 assert.equal(installSteps.hidden, true, "installed state should close installation instructions");
 assert.equal(installStepsButton.hidden, true, "installed state should hide redundant installation help");
 
-assert.equal(installStepsButton.hidden, true, "installed state should hide redundant installation help");
-
 // The modern Web Install API is used when the browser exposes it; it still runs
 // directly inside the user's click and the browser retains installation consent.
 const nativeInstallElements = new Map();
