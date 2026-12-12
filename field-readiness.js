@@ -318,7 +318,9 @@
     render();
   });
   window.addEventListener("storage", event => {
-    if (event.key !== KEY || event.newValue === event.oldValue) return;
+    // A clear() event has key === null. Treat it as a conflict too: otherwise
+    // a stale window could keep editing against data another tab just erased.
+    if (event.key !== null && (event.key !== KEY || event.newValue === event.oldValue)) return;
     externalConflict = true;
     addButton.disabled = true;
     customInput.disabled = true;
