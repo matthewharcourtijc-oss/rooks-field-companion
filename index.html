@@ -429,10 +429,10 @@ button,.manual-link{border-radius:6px}
  <div class="install-copy">
   <div class="install-head"><span class="install-mark" aria-hidden="true">↧</span><span><strong id="installTitle">TAKE FIELD COMPANION WITH YOU</strong><small>Install on Android for an app-style launch and offline access.</small></span></div>
   <p class="install-help" id="installHelp">Need the normal Chrome browser? Tap <strong>OPEN CHROME BROWSER</strong> to leave this full-screen app, then paste the Field Companion address into Chrome’s address bar. Android can otherwise reopen an installed app when its own web address is launched.</p>
-  <div class="install-state" id="installState" role="status" aria-live="polite"></div>
+  <div class="install-state" id="installState" role="status" aria-live="polite" tabindex="-1"></div>
   <div class="install-help" id="installSteps" hidden><strong>Install or update on your Samsung:</strong><ol><li>Tap <strong>OPEN CHROME BROWSER</strong>. Chrome opens on a separate page so Android does not send the Companion straight back into its installed full-screen window.</li><li>In Chrome, tap the address bar and paste <strong>https://matthewharcourtijc-oss.github.io/rooks-field-companion/</strong>.</li><li>If the app is not already installed, use Chrome’s ⋮ menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. If it is already installed, that menu option may not appear — that is expected.</li><li>Open Field Companion online and wait for “offline cache ready”.</li><li>Test it in Airplane mode before relying on it in the field.</li></ol></div>
  </div>
- <div class="install-actions"><button type="button" id="installAppBtn">INSTALL APP</button><a class="install-secondary install-chrome-link" id="openChromeBtn" href="intent://www.google.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fwww.google.com%2F;end">OPEN CHROME BROWSER</a><button type="button" class="install-secondary" id="installStepsBtn" aria-controls="installSteps" aria-expanded="false">HOW TO INSTALL</button></div>
+ <div class="install-actions"><button type="button" id="installAppBtn" hidden>INSTALL APP</button><a class="install-secondary install-chrome-link" id="openChromeBtn" href="intent://www.google.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fwww.google.com%2F;end">OPEN CHROME BROWSER</a><button type="button" class="install-secondary" id="installStepsBtn" aria-controls="installSteps" aria-expanded="false">HOW TO INSTALL</button></div>
 </section>
 <section class="field-loop" aria-label="Field response cycle"><div class="loop-heading"><span>HARCOM / FIELD METHOD</span><b>THE RESPONSE LOOP</b></div><div class="loop-steps"><div><i>01</i><b>PREPARE</b><small>Know your kit</small></div><span class="loop-arrow">›</span><div><i>02</i><b>RESPOND</b><small>Act on priorities</small></div><span class="loop-arrow">›</span><div><i>03</i><b>STABILISE</b><small>Protect life</small></div><span class="loop-arrow">›</span><div><i>04</i><b>REASSESS</b><small>Adapt and move</small></div></div></section>
   <div class="tabs" role="group" aria-label="Companion sections">
@@ -2006,26 +2006,88 @@ document.getElementById('runTxTests').onclick=async()=>{
 <script src="./field-readiness.js"></script>
 
 <script>
-/* Android PWA install guidance. Browsers retain the final install confirmation. */
+/* Progressive Android PWA installation: browser permission is always required. */
 (function(){
  const panel=document.getElementById('installPanel'),installBtn=document.getElementById('installAppBtn'),stepsBtn=document.getElementById('installStepsBtn'),steps=document.getElementById('installSteps'),state=document.getElementById('installState');
- if(!panel||!installBtn||!stepsBtn)return;
- let installPrompt=null;
+ if(!panel||!installBtn||!stepsBtn||!steps||!state)return;
+ let deferredPrompt=null;
+ const secure=location.protocol==='https:'||location.hostname==='localhost';
+ const isAndroid=/Android/i.test(navigator.userAgent);
  const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
- if(!/Android/i.test(navigator.userAgent)||!(location.protocol==='https:'||location.hostname==='localhost'))return;
+ const supportsWebInstall=typeof navigator.install==='function';
+ if(!isAndroid||!secure)return;
  panel.hidden=false;
- function showInstalled(){installBtn.disabled=true;installBtn.textContent='APP INSTALLED';stepsBtn.hidden=true;state.textContent='Installed on this device — launch it from your home screen.';steps.hidden=true;}
+ function showInstalled(){
+   state.textContent='Installed on this device — launch Field Companion from your home screen.';
+   state.focus();
+   installBtn.hidden=true;installBtn.disabled=true;installBtn.textContent='APP INSTALLED';
+   stepsBtn.hidden=true;steps.hidden=true;
+ }
  if(isStandalone()){showInstalled();return;}
- window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installBtn.disabled=false;installBtn.textContent='INSTALL APP';state.textContent='Ready to install on this Android device.';});
- window.addEventListener('appinstalled',()=>{installPrompt=null;showInstalled();});
- installBtn.addEventListener('click',async()=>{
-   if(installPrompt){
-     const prompt=installPrompt;installPrompt=null;
-     try{await prompt.prompt();const choice=await prompt.userChoice;state.textContent=choice&&choice.outcome==='accepted'?'Installation accepted. Follow the Android confirmation if it appears.':'Installation was not completed. Use HOW TO INSTALL instead.';}
-     catch(error){state.textContent='Install prompt unavailable. Use HOW TO INSTALL for Chrome menu steps.';}
-   }else{steps.hidden=false;state.textContent='Use Chrome’s ⋮ menu and choose Install app or Add to Home screen.';}
+ if(supportsWebInstall){
+   installBtn.hidden=false;
+   installBtn.disabled=false;
+   installBtn.textContent='INSTALL APP';
+   state.textContent='Ready to install. Android will ask you to confirm.';
+ }else{
+   state.textContent='Preparing installation options. If no install prompt appears, use HOW TO INSTALL.';
+ }
+ window.addEventListener('beforeinstallprompt',event=>{
+   event.preventDefault();
+   deferredPrompt=event;
+   if(!supportsWebInstall){
+     installBtn.hidden=false;
+     installBtn.disabled=false;
+     installBtn.textContent='INSTALL APP';
+     state.textContent='Ready to install on this Android device.';
+   }
  });
- stepsBtn.addEventListener('click',()=>{steps.hidden=!steps.hidden;stepsBtn.textContent=steps.hidden?'HOW TO INSTALL':'HIDE INSTALL STEPS';stepsBtn.setAttribute('aria-expanded',String(!steps.hidden));});
+ window.addEventListener('appinstalled',()=>{
+   deferredPrompt=null;
+   showInstalled();
+ });
+ installBtn.addEventListener('click',async()=>{
+   if(installBtn.disabled)return;
+   installBtn.disabled=true;
+   try{
+     if(supportsWebInstall){
+       await navigator.install();
+       state.textContent='Installation completed or the installed app was opened.';
+       showInstalled();
+       return;
+     }
+     if(deferredPrompt){
+       const promptEvent=deferredPrompt;
+       deferredPrompt=null;
+       await promptEvent.prompt();
+       const choice=await promptEvent.userChoice;
+       if(choice&&choice.outcome==='accepted'){
+         state.textContent='Installation accepted. Android is finishing the app setup.';
+         state.focus();
+         installBtn.hidden=true;
+       }else{
+         state.textContent='Installation was cancelled. You can try again from HOW TO INSTALL.';
+         state.focus();
+         installBtn.hidden=true;
+       }
+     }else{
+       state.textContent='This browser has not offered its install prompt yet. Use HOW TO INSTALL for the supported browser-menu route.';
+       state.focus();
+       installBtn.hidden=true;
+       steps.hidden=false;
+       stepsBtn.setAttribute('aria-expanded','true');
+     }
+   }catch(error){
+     state.textContent=error&&error.name==='AbortError'?'Installation was cancelled or is not available right now. Use HOW TO INSTALL if needed.':'Installation could not start. Check the browser menu or use HOW TO INSTALL.';
+     state.focus();
+     installBtn.disabled=false;
+   }
+ });
+ stepsBtn.addEventListener('click',()=>{
+   steps.hidden=!steps.hidden;
+   stepsBtn.textContent=steps.hidden?'HOW TO INSTALL':'HIDE INSTALL STEPS';
+   stepsBtn.setAttribute('aria-expanded',String(!steps.hidden));
+ });
 })();
 </script>
 <script>
