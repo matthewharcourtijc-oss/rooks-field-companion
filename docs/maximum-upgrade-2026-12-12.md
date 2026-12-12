@@ -89,3 +89,9 @@ Candidate review status: ready for automated validation against the production b
 - Corrected the validator's service-worker cache assertion message to match the actual `harcom-field-companion-v0.9.17` revision.
 - The PR remains a draft. Its branch is still five commits behind `main`; do not merge or deploy until the base-branch divergence and CI policy are reconciled.
 - Latest verification boundary is unchanged: source edits and test cases are committed; the latest regression has not been executed in this session. The local environment cannot resolve GitHub, and no GitHub Actions or CircleCI jobs were launched.
+
+## Read-only source audit — 12 December
+- Parsed the packaged UK knowledge JSON directly from the candidate branch: 48 articles, 18 categories and 51 source records.
+- Structural metadata checks found no article with a missing/unknown source reference; all 51 listed sources are referenced by at least one article. All articles have a non-empty stop/help instruction; all high-safety-level articles have danger notes. No future review dates were found relative to this checkpoint.
+- Parsed the manifest JSON and syntax-compiled the current app's six inline scripts, `field-readiness.js`, `service-worker.js`, and the four Knowledge Engine JavaScript files in an isolated V8 environment. The two Node `.mjs` test files also passed syntax parsing only after their import declarations were removed for parser compatibility.
+- **Not performed:** execution of the Node runtime/browser test suites, live HTTP verification of the 51 source URLs, expert clinical/field safety review, or physical Samsung Galaxy S22 acceptance. Metadata integrity is not a substitute for checking source accuracy or field safety.
