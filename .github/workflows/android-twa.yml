@@ -1,7 +1,6 @@
 name: Build Field Companion Android TWA
 
 # Android build workflow deliberately disabled pending explicit release approval.
-name: Build Field Companion Android TWA
 
 on: []
 
