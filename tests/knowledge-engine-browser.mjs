@@ -179,7 +179,7 @@ try {
       new Promise((_, reject) => setTimeout(() => reject(new Error("Service worker did not become ready within 10 seconds; inspect its install/cache errors.")), 10000))
     ]);
     const cacheNames = await caches.keys();
-    const cache = await caches.open("harcom-field-companion-v0.9.15");
+    const cache = await caches.open("harcom-field-companion-v0.9.17");
     const keys = await cache.keys();
     return {
       controlled: !!navigator.serviceWorker.controller,
@@ -189,7 +189,7 @@ try {
     };
   });
   assert.ok(workerInfo.controlled, "page must be controlled by the service worker before offline testing");
-  assert.ok(workerInfo.cacheNames.includes("harcom-field-companion-v0.9.15"));
+  assert.ok(workerInfo.cacheNames.includes("harcom-field-companion-v0.9.17"));
   for (const path of [
     "/index.html",
     "/knowledge/content/uk-core-v1.json",
