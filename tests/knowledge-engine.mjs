@@ -47,7 +47,7 @@ for (const article of ukPack.articles.filter(item => item.illustration)) {
 }
 assert.ok(ui.includes("knowledge-illustration"), "article UI must render offline illustrations");
 assert.ok(ui.includes("image.alt"), "offline illustrations must have alt text");
-assert.ok(ukPack.sources.length >= 48, "expanded field library must retain at least 49 named sources");
+assert.equal(ukPack.sources.length, 48, "field library source records must be consolidated and unique");
 assert.ok(ukPack.articles.every(article => article.sourceIds.length && article.reviewedAt && article.stopAndGetHelp && article.contentBasis), "every article must carry provenance, review and safety fields");
 const heatGuide = ukPack.articles.find(article => article.id === "heat-exhaustion-heatstroke");
 assert.ok(heatGuide, "heat illness guide must exist");
