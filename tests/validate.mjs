@@ -8,22 +8,18 @@ const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
 const readme = fs.readFileSync("README.md", "utf8");
 const deploymentWorkflow = fs.readFileSync(".github/workflows/static.yml", "utf8");
 
-// Release-safety regression: a manual workflow dispatch must never publish a
-// development branch. Validation is read-only; only the gated deploy job gets
-// the Pages and OIDC permissions it needs.
-assert.ok(deploymentWorkflow.includes(
-  "if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')"),
-  "Pages deployment must be restricted to push/manual dispatch on main");
+// Release-safety regression: CI and deployment remain suspended until
+// a separately approved, budgeted test route is selected. A candidate PR
+// must not trigger Actions or publish GitHub Pages as a side effect.
+assert.ok(deploymentWorkflow.includes("on:\n  workflow_call:"),
+  "the suspended workflow must only be callable by an explicitly approved parent workflow");
+assert.doesNotMatch(deploymentWorkflow, /^  (push|pull_request|workflow_dispatch):/m,
+  "push, pull-request and manual triggers must remain disabled");
+assert.doesNotMatch(deploymentWorkflow, /^  deploy:/m,
+  "the suspended workflow must not contain an active Pages deployment job");
 const topLevelPermissions = deploymentWorkflow.split("jobs:")[0];
 assert.ok(!topLevelPermissions.includes("pages: write") && !topLevelPermissions.includes("id-token: write"),
   "Pages/OIDC write permissions must not be granted globally");
-const validateJob = deploymentWorkflow.split("validate:")[1]?.split("deploy:")[0] || "";
-const deployJob = deploymentWorkflow.split("deploy:")[1] || "";
-assert.ok(validateJob.includes("permissions:\n      contents: read"),
-  "validation job must remain read-only");
-assert.ok(deployJob.includes("needs: validate") &&
-  deployJob.includes("permissions:\n      contents: read\n      pages: write\n      id-token: write"),
-  "deployment must depend on validation and scope Pages/OIDC permissions to deploy");
 
 assert.ok(html.includes("Field Companion | HARCOM Industries"), "app title/brand mismatch");
 assert.match(html, /data-release="0\.9\.9"/, "HTML release metadata must match the v0.9.9 app release");
