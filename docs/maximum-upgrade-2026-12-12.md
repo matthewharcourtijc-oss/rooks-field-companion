@@ -95,3 +95,30 @@ Candidate review status: ready for automated validation against the production b
 - Structural metadata checks found no article with a missing/unknown source reference; all 51 listed sources are referenced by at least one article. All articles have a non-empty stop/help instruction; all high-safety-level articles have danger notes. No future review dates were found relative to this checkpoint.
 - Parsed the manifest JSON and syntax-compiled the current app's six inline scripts, `field-readiness.js`, `service-worker.js`, and the four Knowledge Engine JavaScript files in an isolated V8 environment. The two Node `.mjs` test files also passed syntax parsing only after their import declarations were removed for parser compatibility.
 - **Not performed:** execution of the Node runtime/browser test suites, live HTTP verification of the 51 source URLs, expert clinical/field safety review, or physical Samsung Galaxy S22 acceptance. Metadata integrity is not a substitute for checking source accuracy or field safety.
+
+
+## Consolidated release candidate — 13 December 2026
+
+- Clean release branch: `release/max-field-companion-2026-12-13`, based directly on current `main`; latest comparison is 43 commits ahead and zero behind.
+- Review PR: [#30 — Maximum Field Companion upgrade](https://github.com/matthewharcourtijc-oss/rooks-field-companion/pull/30). The older diverged PR #29 is closed and was not merged.
+- Corrected a significant integration omission: the knowledge database and readiness planner existed as modules but were not mounted in the app. Added real Library and Readiness tabs, panels, controls and script loading.
+- Corrected the Android install flow: the install button now starts hidden and is shown only when the browser exposes `navigator.install()` or `beforeinstallprompt`; both paths are covered by the validator harness.
+- Product release candidate label: v0.9.10. Service-worker cache: `harcom-field-companion-v0.9.18`.
+- Fully disabled the Pages, Android TWA and nightly GitHub Actions workflows using no triggers (`on: []`) and read-only permissions. Pages has no deploy job. No Actions minutes were used.
+- Added `docs/local-release-test.md` with the complete local Node/Playwright test route.
+
+### Verification actually completed
+- `tests/validate.mjs`: PASS in an isolated JavaScript harness, including HTML IDs/links, install-flow simulations, manifest/icon checks, disabled-workflow assertions and all 20 app-shell path declarations.
+- `tests/knowledge-engine.mjs`: PASS in an isolated JavaScript harness; 48 articles, 18 categories, 51 sources and all 7 referenced illustrations checked.
+- `tests/field-readiness.mjs`: PASS using its supplied DOM and storage test doubles, including quota rollback, damaged-data recovery, stale-tab conflict, storage-clear conflict, import and export cases.
+- JavaScript syntax checks: PASS for all app modules and inline scripts.
+- Article metadata/source-reference audit: PASS; no missing required fields or broken internal source IDs found.
+
+### Still blocking production release
+- The native Node IndexedDB runtime suite using `fake-indexeddb` has not run.
+- The Playwright Chromium end-to-end/offline browser suite has not run.
+- The actual installed app has not been accepted on the Samsung Galaxy S22 with this candidate.
+- The 51 external source URLs have not all been live-checked, and a qualified clinical/field safety review remains outstanding.
+- The GitHub commit still receives a CircleCI Pipeline error status from the external CircleCI integration despite the absence of a repository CircleCI config. Repository workflows cannot remove that external webhook/project connection. For a GitHub OAuth project, CircleCI's documented **Project Settings → Overview → Stop Building** action removes followers and the VCS integration; GitHub App pipelines require their triggers to be removed in CircleCI Project Setup/Triggers. See CircleCI's [Stop Building guidance](https://circleci.com/docs/guides/security/stop-building-a-project-on-circleci/) and [trigger management guidance](https://circleci.com/docs/guides/orchestrate/set-up-triggers/).
+
+**Release decision:** not released. The candidate is integrated and the static/readiness checks above pass, but the remaining IndexedDB, browser and physical-device gates must pass before merging or deploying. Do not spend GitHub Actions minutes to bypass this local test route.
