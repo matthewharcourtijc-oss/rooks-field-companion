@@ -6,10 +6,33 @@ const html = fs.readFileSync("index.html", "utf8");
 const worker = fs.readFileSync("service-worker.js", "utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
 const readme = fs.readFileSync("README.md", "utf8");
+const deploymentWorkflow = fs.readFileSync(".github/workflows/static.yml", "utf8");
+
+// Release-safety regression: both hosted workflows are fully disabled.
+// No trigger, reusable entry point, deployment job or write permission may
+// be present until the owner explicitly approves a budgeted release run.
+assert.match(deploymentWorkflow, /^on:\s*\[\]\s*$/m,
+  "Pages workflow must have no trigger");
+assert.doesNotMatch(deploymentWorkflow, /^\s*(push|pull_request|workflow_dispatch|workflow_call):/m,
+  "Pages workflow must not expose automatic, manual or reusable triggers");
+assert.doesNotMatch(deploymentWorkflow, /^\s*deploy:/m,
+  "disabled Pages workflow must not contain a deployment job");
+assert.doesNotMatch(deploymentWorkflow, /pages:\s*write|id-token:\s*write/,
+  "disabled Pages workflow must not retain deployment permissions");
+assert.match(deploymentWorkflow, /permissions:\n  contents: read/,
+  "disabled Pages workflow must retain read-only permissions");
+const androidWorkflow = fs.readFileSync(".github/workflows/android-twa.yml", "utf8");
+const nightlyWorkflow = fs.readFileSync(".github/workflows/nightly-regression.yml", "utf8");
+assert.match(androidWorkflow, /^on:\s*\[\]\s*$/m,
+  "Android workflow must have no trigger");
+assert.doesNotMatch(androidWorkflow, /^\s*(push|pull_request|workflow_dispatch|workflow_call):/m,
+  "Android workflow must not expose automatic, manual or reusable triggers");
+assert.doesNotMatch(androidWorkflow, /contents:\s*write|packages:\s*write/,
+  "disabled Android workflow must not retain write permissions");
 
 assert.ok(html.includes("Field Companion | HARCOM Industries"), "app title/brand mismatch");
 assert.match(html, /data-release="0\.9\.9"/, "HTML release metadata must match the v0.9.9 app release");
-assert.match(worker, /harcom-field-companion-v0\.9\.13/, "service-worker cache revision must be v0.9.13");
+assert.match(worker, /harcom-field-companion-v0.9.17/, "service-worker cache revision must be v0.9.17");
 assert.ok(readme.includes("v0.9.5 — HARCOM Ownership & Provenance"), "README ownership history missing");
 assert.ok(readme.includes("v0.9.9 — Dangerous fungi & berries guide"), "README dangerous-species release note missing");
 assert.ok(html.includes('id="toxic-plants"'), "dangerous fungi and berries section missing");
@@ -23,6 +46,8 @@ assert.ok(html.includes('id="harcom-identity-v094"'), "HARCOM visual identity la
 assert.ok(html.includes("<h1>FIELD COMPANION</h1>"), "clean product title missing");
 assert.ok(readme.includes("fully offline manual search"), "README missing manual search feature");
 assert.ok(manifest.name.includes("HARCOM Industries"), "manifest brand name is stale");
+assert.equal(manifest.id, "./", "manifest must declare a stable install identity");
+assert.equal(manifest.prefer_related_applications, false, "manifest must prefer the web app, not an external store");
 assert.ok(html.includes("FIELD MANUAL"), "manual brand footer missing");
 assert.ok(html.includes("INDEPENDENCE THROUGH KNOWLEDGE • OFFLINE READY"), "consumer-facing product descriptor missing");
 assert.ok(html.includes("HARCOM INDUSTRIES"), "prominent consumer brand missing");
@@ -52,6 +77,17 @@ assert.ok(!html.includes("single atomic key harcom_data"), "developer storage di
 assert.ok(!html.includes("Backup manually verified:"), "developer-style backup status leaked into consumer UI");
 assert.ok(html.includes('<link rel="manifest" href="./manifest.json">'), "manifest link must resolve to shipped manifest.json");
 
+assert.ok(html.includes('id="knowledgeSearch"'), "offline knowledge search control missing");
+assert.ok(html.includes('id="knowledgeCategories"'), "knowledge category browser missing");
+assert.ok(html.includes('id="knowledgeArticleContent"'), "knowledge article reader missing");
+assert.ok(html.includes('data-knowledge-article="suspected-poisoning"'), "emergency quick reference missing");
+assert.ok(html.includes('src="./knowledge/ui.js"'), "knowledge UI module missing");
+assert.ok(html.includes('src="./knowledge/engine.js"'), "knowledge database module missing");
+assert.ok(html.includes('src="./knowledge/updater.js"'), "knowledge updater module missing");
+assert.ok(html.includes('src="./knowledge/crypto.js"'), "knowledge signature verifier module missing");
+assert.ok(worker.includes('"./knowledge/content/uk-core-v1.json"'), "starter knowledge pack must be precached for offline first use");
+assert.ok(worker.includes('"./knowledge/ui.js"'), "knowledge UI must be precached");
+assert.ok(worker.includes('url.pathname.endsWith("/knowledge/release.json")'), "update manifest must bypass cache-first handling");
 assert.ok(html.includes('id="manualSearch"'), "offline manual search control missing");
 assert.ok(html.includes("Offline field-manual search: local index"), "manual search must remain local/offline");
 assert.ok(html.includes("BUILD A SIMPLE GRAVITY PRE-FILTER"), "water filter build guide missing");
@@ -62,7 +98,7 @@ assert.match(html, /addEventListener\('input',update\)/, "manual search input ha
 assert.ok(html.includes('id="manualSearchCount"'), "manual search result status missing");
 
 const requiredIds = [
-  "tasks", "notes", "log", "guide", "backup",
+  "readiness", "tasks", "notes", "log", "guide", "backup",
   "priorities", "fieldcraft", "trauma", "remote-care", "firstaid",
   "shelter", "fire", "water", "sanitation", "food", "fungi", "toxic-plants",
   "navigation", "weather", "rescue", "kit",
@@ -71,6 +107,10 @@ const requiredIds = [
 ];
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const idSet = new Set(ids);
+assert.ok(idSet.has("library"), "offline knowledge library panel missing");
+assert.ok(html.includes('id="fieldReadiness"'), "readiness planner mount point missing");
+assert.ok(html.includes('src="./field-readiness.js"'), "readiness planner script missing");
+assert.ok(worker.includes('"./field-readiness.js"'), "readiness planner must be precached");
 for (const id of requiredIds) {
   assert.ok(idSet.has(id), "missing required panel or manual section: " + id);
 }
@@ -117,7 +157,6 @@ for (const icon of [
   assert.ok(worker.includes('"./' + icon.path + '"'), icon.path + " is not precached");
 }
 assert.match(html, /serviceWorker\.register/);
-assert.match(worker, /harcom-field-companion-v0.9.13/, "service-worker cache revision must be v0.9.13");
 assert.match(worker, /await cache\.addAll/);
 assert.equal(manifest.display, "standalone", "installed Field Companion must retain its standalone app display mode");
 const shellMatch = worker.match(/const APP_SHELL = \[([\s\S]*?)\]/);
@@ -128,7 +167,8 @@ for (const path of shellPaths) {
   assert.ok(fs.existsSync(path), "offline app shell asset is missing: " + path);
 }
 assert.match(worker, /await cache\.put/);
-assert.match(worker, /self\.clients\.claim/);
+assert.doesNotMatch(worker, /self\.skipWaiting\s*\(/, "updates must not force takeover of an open app session");
+assert.match(worker, /if \(previousCaches\.length === 0\) await self\.clients\.claim\(\)/, "first install must claim the initial page so offline use works immediately");
 
 
 // Exercise offline search behaviour with a small DOM test double.
@@ -208,10 +248,11 @@ assert.ok(html.includes("Add to Home screen"), "manual Android installation fall
 const installElements = new Map();
 for (const id of ["installPanel","installAppBtn","installStepsBtn","installSteps","installState"]) {
   installElements.set(id, {
-    id, hidden: id === "installPanel" || id === "installSteps",
+    id, hidden: id === "installPanel" || id === "installSteps" || id === "installAppBtn",
     disabled: false, textContent: "", listeners: {}, attributes: {},
     addEventListener(type, callback) { this.listeners[type] = callback; },
-    setAttribute(name, value) { this.attributes[name] = value; }
+    setAttribute(name, value) { this.attributes[name] = value; },
+    focus() { this.focused = true; }
   });
 }
 const installWindowEvents = {};
@@ -233,6 +274,7 @@ const installStepsButton = installElements.get("installStepsBtn");
 const installSteps = installElements.get("installSteps");
 const installState = installElements.get("installState");
 assert.equal(installPanel.hidden, false, "Android install panel should be visible on secure Android origins");
+assert.equal(installButton.hidden, true, "install control must stay hidden until the browser offers an install API or prompt");
 let promptCalled = false;
 const promptEvent = {
   prevented: false,
@@ -251,5 +293,42 @@ assert.equal(installButton.disabled, true, "installed state must prevent repeat 
 assert.equal(installButton.textContent, "APP INSTALLED");
 assert.equal(installSteps.hidden, true, "installed state should close installation instructions");
 assert.equal(installStepsButton.hidden, true, "installed state should hide redundant installation help");
+
+// The modern Web Install API is used when the browser exposes it; it still runs
+// directly inside the user's click and the browser retains installation consent.
+const nativeInstallElements = new Map();
+for (const id of ["installPanel","installAppBtn","installStepsBtn","installSteps","installState"]) {
+  nativeInstallElements.set(id, {
+    id, hidden: id === "installPanel" || id === "installSteps" || id === "installAppBtn",
+    disabled: false, textContent: "", listeners: {}, attributes: {},
+    addEventListener(type, callback) { this.listeners[type] = callback; },
+    setAttribute(name, value) { this.attributes[name] = value; },
+    focus() { this.focused = true; }
+  });
+}
+let nativeInstallCalls = 0;
+const nativeNavigator = {
+  userAgent: "Mozilla/5.0 (Linux; Android 16) Chrome/140.0 Mobile",
+  install: async () => { nativeInstallCalls++; }
+};
+const nativeWindow = {
+  navigator: nativeNavigator,
+  matchMedia() { return { matches: false }; },
+  addEventListener(type, callback) { installWindowEvents["native:" + type] = callback; }
+};
+const nativeDocument = { getElementById(id) { return nativeInstallElements.get(id) || null; } };
+vm.runInNewContext(installScript[1], {
+  document: nativeDocument,
+  window: nativeWindow,
+  navigator: nativeNavigator,
+  location: { protocol: "https:", hostname: "example.test" }
+});
+const nativeInstallButton = nativeInstallElements.get("installAppBtn");
+const nativeInstallState = nativeInstallElements.get("installState");
+assert.equal(nativeInstallButton.hidden, false, "modern install API should reveal the install control");
+await nativeInstallButton.listeners.click();
+assert.equal(nativeInstallCalls, 1, "modern navigator.install API should be called from the user click");
+assert.equal(nativeInstallButton.hidden, true, "successful modern installation should hide the install control");
+assert.match(nativeInstallState.textContent, /Installation completed or an existing app was opened/, "modern installation outcome should be reported accurately");
 
 console.log("HARCOM Field Companion v0.9.9 validation passed: " + ids.length + " unique IDs, " + links.length + " valid in-page links, " + diagrams.length + " inline diagrams.");
