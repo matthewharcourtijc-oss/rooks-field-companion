@@ -1,6 +1,6 @@
 # Android preview test — Offline Knowledge Engine
 
-This preview runs from a local Termux web server on the phone. It uses the separate origin `127.0.0.1`, so it does not read or change the data in the installed live Field Companion.
+This preview runs from a local Termux web server on the phone. It uses the separate origin `127.0.0.1`, so it does not read or change the data in the installed live Field Companion. This is a release candidate, not a production deployment.
 
 ## 1. Download the development preview
 
@@ -8,9 +8,9 @@ Open Termux and run:
 
 ```sh
 cd ~/storage/downloads
-curl -L -o field-companion-preview.zip "https://github.com/matthewharcourtijc-oss/rooks-field-companion/archive/refs/heads/development/offline-knowledge-engine.zip"
+curl -L -o field-companion-preview.zip "https://github.com/matthewharcourtijc-oss/rooks-field-companion/archive/refs/heads/release/max-field-companion-2026-12-13.zip"
 unzip -o field-companion-preview.zip
-cd rooks-field-companion-development-offline-knowledge-engine
+cd rooks-field-companion-release-max-field-companion-2026-12-13
 ```
 
 If `curl`, `unzip` or Python is missing, install the required Termux package with `pkg install curl unzip python`.
@@ -27,7 +27,7 @@ Leave Termux running. Open Chrome on the phone and visit:
 
 `http://127.0.0.1:8000/`
 
-Open the **Library** tab. The first launch should install the bundled starter library into the separate IndexedDB database.
+Open the **Library** tab and check search, categories, article reading and source links. Open **Readiness** and test a checklist tick, custom check, export and import. The knowledge library uses its own IndexedDB database; the readiness planner uses a separate localStorage key. Neither touches Tasks, Notes or Mission Log.
 
 ## 3. Run the database and cryptography test
 
