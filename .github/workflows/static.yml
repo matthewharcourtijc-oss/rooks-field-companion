@@ -7,4 +7,17 @@ on: []
 permissions:
   contents: read
 
-jobs: {}
+jobs:
+  validate:
+    name: Validate offline app (manual local execution only)
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate app shell, links, manifest and JavaScript
+        run: node tests/validate.mjs
