@@ -1,10 +1,12 @@
 name: Build Field Companion Android TWA
 
-on:
-  workflow_call:
+# Android build workflow deliberately disabled pending explicit release approval.
+name: Build Field Companion Android TWA
+
+on: []
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: companion-android-twa
