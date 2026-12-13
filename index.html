@@ -400,7 +400,7 @@ button,.manual-link{border-radius:6px}
   <div class="install-state" id="installState" role="status" aria-live="polite"></div>
   <div class="install-help" id="installSteps" hidden><strong>Install or update on your Samsung:</strong><ol><li>Tap <strong>OPEN CHROME BROWSER</strong>. Chrome opens on a separate page so Android does not send the Companion straight back into its installed full-screen window.</li><li>In Chrome, tap the address bar and paste <strong>https://matthewharcourtijc-oss.github.io/rooks-field-companion/</strong>.</li><li>If the app is not already installed, use Chrome’s ⋮ menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. If it is already installed, that menu option may not appear — that is expected.</li><li>Open Field Companion online and wait for “offline cache ready”.</li><li>Test it in Airplane mode before relying on it in the field.</li></ol></div>
  </div>
- <div class="install-actions"><button type="button" id="installAppBtn">INSTALL APP</button><a class="install-secondary install-chrome-link" id="openChromeBtn" href="intent://www.google.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fwww.google.com%2F;end">OPEN CHROME BROWSER</a><button type="button" class="install-secondary" id="installStepsBtn" aria-controls="installSteps" aria-expanded="false">HOW TO INSTALL</button></div>
+ <div class="install-actions"><button type="button" id="installAppBtn" hidden disabled>INSTALL APP</button><a class="install-secondary install-chrome-link" id="openChromeBtn" href="intent://www.google.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fwww.google.com%2F;end">OPEN CHROME BROWSER</a><button type="button" class="install-secondary" id="installStepsBtn" aria-controls="installSteps" aria-expanded="false">HOW TO INSTALL</button></div>
 </section>
 <section class="field-loop" aria-label="Field response cycle"><div class="loop-heading"><span>HARCOM / FIELD METHOD</span><b>THE RESPONSE LOOP</b></div><div class="loop-steps"><div><i>01</i><b>PREPARE</b><small>Know your kit</small></div><span class="loop-arrow">›</span><div><i>02</i><b>RESPOND</b><small>Act on priorities</small></div><span class="loop-arrow">›</span><div><i>03</i><b>STABILISE</b><small>Protect life</small></div><span class="loop-arrow">›</span><div><i>04</i><b>REASSESS</b><small>Adapt and move</small></div></div></section>
   <div class="tabs" role="group" aria-label="Companion sections">
@@ -1955,9 +1955,16 @@ document.getElementById('runTxTests').onclick=async()=>{
  panel.hidden=false;
  function showInstalled(){installBtn.disabled=true;installBtn.textContent='APP INSTALLED';stepsBtn.hidden=true;state.textContent='Installed on this device — launch it from your home screen.';steps.hidden=true;}
  if(isStandalone()){showInstalled();return;}
- window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installBtn.disabled=false;installBtn.textContent='INSTALL APP';state.textContent='Ready to install on this Android device.';});
+ const nativeInstall=typeof navigator.install==='function';
+ if(nativeInstall){installBtn.hidden=false;installBtn.disabled=false;installBtn.textContent='INSTALL APP';state.textContent='Ready to install on this Android device.';}
+ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installBtn.hidden=false;installBtn.disabled=false;installBtn.textContent='INSTALL APP';state.textContent='Ready to install on this Android device.';});
  window.addEventListener('appinstalled',()=>{installPrompt=null;showInstalled();});
  installBtn.addEventListener('click',async()=>{
+   if(nativeInstall){
+     try{await navigator.install();installBtn.hidden=true;state.textContent='Installation completed or an existing app was opened.';}
+     catch(error){state.textContent='Installation was not completed. Use HOW TO INSTALL for Chrome menu steps.';}
+     return;
+   }
    if(installPrompt){
      const prompt=installPrompt;installPrompt=null;
      try{await prompt.prompt();const choice=await prompt.userChoice;state.textContent=choice&&choice.outcome==='accepted'?'Installation accepted. Follow the Android confirmation if it appears.':'Installation was not completed. Use HOW TO INSTALL instead.';}
