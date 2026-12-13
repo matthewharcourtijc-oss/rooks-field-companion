@@ -3,7 +3,8 @@
 - Integrated the separate IndexedDB knowledge library into the main app with offline search, categories, article reader and source links.
 - Added the isolated Field Readiness planner as a first-class app tab with local backup/import.
 - Improved Android install detection and native install support.
-- Bumped the service-worker cache to v0.9.18.
+- Bumped the service-worker cache to v0.9.19.
+- Fixed IndexedDB transaction lifecycle handling and added automatic five-release retention, preserving the active release and newest rollback point.
 - The bundled library is available offline; secure remote content updates remain disabled until the signing key is configured and reviewed.
 
 ## Android install and first-run setup
@@ -13,7 +14,7 @@
 - The final install confirmation is always controlled by Android/the browser. A website cannot silently install itself or bypass the user's approval.
 - If the browser has not offered its install prompt yet, **HOW TO INSTALL** explains the Chrome menu route; the dedicated Chrome hand-off opens a separate page to avoid relaunching an already-installed PWA.
 - On first online visit, the service worker installs the complete declared app-shell cache. Wait for **offline cache ready**, then test once in Airplane mode before relying on it.
-- App-shell revision: `harcom-field-companion-v0.9.18`. Updates are staged by the service worker and do not forcibly replace an open session; close all app windows and reopen to allow a waiting update to activate.
+- App-shell revision: `harcom-field-companion-v0.9.19`. Updates are staged by the service worker and do not forcibly replace an open session; close all app windows and reopen to allow a waiting update to activate.
 - Installation and offline caching are separate: installing the icon does not prove every resource is cached, and a successful cache does not replace independent backups.
 
 ## v0.9.14 — Offline Knowledge Library foundation
