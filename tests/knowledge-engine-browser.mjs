@@ -149,6 +149,68 @@ try {
   assert.equal(initial.articleCount, 48, "browser should install all 48 bundled articles");
   assert.equal(initial.categoryCount, 18, "browser should install all 18 categories");
   assert.equal(initial.databaseName, "harcom-field-knowledge");
+
+  // Exercise multi-request IndexedDB transactions in a real Chromium engine.
+  // The fake-indexeddb unit suite alone cannot expose browsers that deactivate
+  // a transaction between awaited request events.
+  const transactionRegression = await page.evaluate(async () => {
+    const db = window.HarcomKnowledgeDB;
+    const original = await db.getActiveRelease();
+    const candidate = {
+      schemaVersion: 1,
+      releaseId: "browser-transaction-regression-2026-12-13",
+      createdAt: new Date().toISOString(),
+      summary: "Native IndexedDB transaction regression.",
+      categories: [{ id: "transaction-test", title: "Transaction test" }],
+      sources: [{
+        id: "transaction-source",
+        title: "Browser transaction test source",
+        publisher: "HARCOM test fixture",
+        url: "https://example.test/transaction-test"
+      }],
+      articles: [{
+        id: "transaction-article",
+        title: "IndexedDB transaction lifecycle test",
+        summary: "A browser-native transaction regression fixture.",
+        body: "This record exists only inside the isolated browser test context.",
+        steps: ["Install a staged release.", "Read the active pointer.", "Roll back to the previous release."],
+        equipment: ["Browser test harness"],
+        commonMistakes: ["Assuming an IndexedDB transaction remains active across arbitrary awaits."],
+        dangers: ["This is a test fixture, not operational field guidance."],
+        stopAndGetHelp: "Do not use this test fixture as field advice.",
+        contentBasis: "field-note",
+        jurisdiction: "Test only",
+        categoryId: "transaction-test",
+        tags: ["indexeddb", "transaction", "test"],
+        sourceIds: ["transaction-source"],
+        reviewedAt: new Date().toISOString(),
+        safetyLevel: "info"
+      }],
+      media: []
+    };
+    await db.installRelease(candidate);
+    const afterInstall = await db.getActiveRelease();
+    await db.activateRelease(original.id);
+    const afterRollback = await db.getActiveRelease();
+    const discarded = await db.discardRelease(candidate.releaseId);
+    const removed = await db.getRelease(candidate.releaseId);
+    return {
+      original: original && original.id,
+      afterInstall: afterInstall && afterInstall.id,
+      afterRollback: afterRollback && afterRollback.id,
+      discarded,
+      removed: removed === null
+    };
+  });
+  assert.equal(transactionRegression.afterInstall, "browser-transaction-regression-2026-12-13",
+    "native IndexedDB must activate a newly installed release");
+  assert.equal(transactionRegression.afterRollback, transactionRegression.original,
+    "native IndexedDB must roll back to the previous release");
+  assert.equal(transactionRegression.discarded, true,
+    "native IndexedDB must discard the non-active release");
+  assert.equal(transactionRegression.removed, true,
+    "native IndexedDB must remove the discarded release record");
+
   assert.equal(await page.locator("#knowledgeCategories button").count(), 18);
 
   await page.locator("#knowledgeSearch").fill("coastal tide");
