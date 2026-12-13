@@ -262,14 +262,15 @@
     return withDatabase(async db => {
       const tx = makeTransaction(db, [STORES.settings, STORES.releases], "readonly");
       const done = transactionDone(tx);
-      const pointer = await requestResult(tx.objectStore(STORES.settings).get("activeRelease"));
-      if (!pointer || !pointer.value) {
-        await done;
-        return null;
-      }
-      const release = await requestResult(tx.objectStore(STORES.releases).get(pointer.value));
+      // Queue both reads before yielding. IndexedDB transactions may become inactive
+      // after a request event, so a second awaited request can throw TransactionInactiveError.
+      const [pointer, releases] = await Promise.all([
+        requestResult(tx.objectStore(STORES.settings).get("activeRelease")),
+        requestResult(tx.objectStore(STORES.releases).getAll())
+      ]);
       await done;
-      return release || null;
+      if (!pointer || !pointer.value) return null;
+      return releases.find(release => release.id === pointer.value) || null;
     });
   }
 
@@ -401,66 +402,116 @@
     validId(releaseId, "releaseId");
     const verified = await verifyStagedRelease(releaseId);
     if (!verified.ok) fail("ACTIVATION_FAILED", "The selected release failed verification and cannot be activated.");
-    return withDatabase(async db => {
+    return withDatabase(db => new Promise((resolve, reject) => {
       const tx = makeTransaction(db, [STORES.settings, STORES.releases], "readwrite");
       const done = transactionDone(tx);
       const releases = tx.objectStore(STORES.releases);
       const settings = tx.objectStore(STORES.settings);
-      const [release, pointer] = await Promise.all([
-        requestResult(releases.get(releaseId)),
-        requestResult(settings.get("activeRelease"))
-      ]);
-      if (!release) {
-        tx.abort();
-        fail("ACTIVATION_FAILED", "The selected release no longer exists.");
-      }
-      if (pointer && pointer.value && pointer.value !== releaseId) {
-        const previous = await requestResult(releases.get(pointer.value));
-        if (previous) {
-          previous.status = "previous";
-          releases.put(previous);
+      let release = null;
+      let pointer = null;
+      let releaseReady = false;
+      let pointerReady = false;
+      let intentionalError = null;
+      done.then(() => {
+        if (intentionalError) reject(intentionalError);
+        else resolve(release);
+      }).catch(error => reject(intentionalError || error));
+
+      const releaseRequest = releases.get(releaseId);
+      releaseRequest.onsuccess = () => {
+        release = releaseRequest.result || null;
+        releaseReady = true;
+        maybeActivate();
+      };
+      const pointerRequest = settings.get("activeRelease");
+      pointerRequest.onsuccess = () => {
+        pointer = pointerRequest.result || null;
+        pointerReady = true;
+        maybeActivate();
+      };
+
+      function maybeActivate() {
+        if (!releaseReady || !pointerReady) return;
+        if (!release) {
+          intentionalError = Object.assign(new Error("The selected release no longer exists."), { code: "ACTIVATION_FAILED" });
+          tx.abort();
+          return;
         }
+        if (pointer && pointer.value && pointer.value !== releaseId) {
+          // Queue the prior-release read from inside an active IDB request callback.
+          const previousRequest = releases.get(pointer.value);
+          previousRequest.onsuccess = () => {
+            const previous = previousRequest.result;
+            if (previous) {
+              previous.status = "previous";
+              releases.put(previous);
+            }
+          };
+        }
+        release.status = "active";
+        release.activatedAt = new Date().toISOString();
+        releases.put(release);
+        settings.put({ key: "activeRelease", value: releaseId, updatedAt: new Date().toISOString() });
       }
-      release.status = "active";
-      release.activatedAt = new Date().toISOString();
-      releases.put(release);
-      settings.put({ key: "activeRelease", value: releaseId, updatedAt: new Date().toISOString() });
-      await done;
-      return release;
-    });
+    }));
   }
 
   async function discardRelease(releaseId) {
     validId(releaseId, "releaseId");
-    return withDatabase(async db => {
+    return withDatabase(db => new Promise((resolve, reject) => {
       const tx = makeTransaction(db, [STORES.articles, STORES.categories, STORES.sources, STORES.media, STORES.searchTerms, STORES.releases, STORES.settings], "readwrite");
       const done = transactionDone(tx);
-      const active = await requestResult(tx.objectStore(STORES.settings).get("activeRelease"));
-      if (active && active.value === releaseId) {
-        tx.abort();
-        fail("ACTIVE_RELEASE", "The active knowledge release cannot be discarded.");
+      const releases = tx.objectStore(STORES.releases);
+      const settings = tx.objectStore(STORES.settings);
+      let active = null;
+      let release = null;
+      let activeReady = false;
+      let releaseReady = false;
+      let result = false;
+      let intentionalError = null;
+      done.then(() => {
+        if (intentionalError) reject(intentionalError);
+        else resolve(result);
+      }).catch(error => reject(intentionalError || error));
+
+      const activeRequest = settings.get("activeRelease");
+      activeRequest.onsuccess = () => {
+        active = activeRequest.result || null;
+        activeReady = true;
+        maybeDiscard();
+      };
+      const releaseRequest = releases.get(releaseId);
+      releaseRequest.onsuccess = () => {
+        release = releaseRequest.result || null;
+        releaseReady = true;
+        maybeDiscard();
+      };
+
+      function maybeDiscard() {
+        if (!activeReady || !releaseReady) return;
+        if (active && active.value === releaseId) {
+          intentionalError = Object.assign(new Error("The active knowledge release cannot be discarded."), { code: "ACTIVE_RELEASE" });
+          return;
+        }
+        if (!release) return;
+
+        // Queue all cursor reads and deletes while the transaction is active.
+        const names = [STORES.articles, STORES.categories, STORES.sources, STORES.media, STORES.searchTerms];
+        names.forEach(name => {
+          const store = tx.objectStore(name);
+          const request = store.index("byRelease").openKeyCursor(IDBKeyRange.only(releaseId));
+          request.onsuccess = () => {
+            const cursor = request.result;
+            if (cursor) {
+              cursor.delete();
+              cursor.continue();
+            }
+          };
+        });
+        releases.delete(releaseId);
+        result = true;
       }
-      const release = await requestResult(tx.objectStore(STORES.releases).get(releaseId));
-      if (!release) {
-        await done;
-        return false;
-      }
-      const names = [STORES.articles, STORES.categories, STORES.sources, STORES.media, STORES.searchTerms];
-      names.forEach(name => {
-        const store = tx.objectStore(name);
-        const request = store.index("byRelease").openKeyCursor(IDBKeyRange.only(releaseId));
-        request.onsuccess = () => {
-          const cursor = request.result;
-          if (cursor) {
-            store.delete(cursor.primaryKey);
-            cursor.continue();
-          }
-        };
-      });
-      tx.objectStore(STORES.releases).delete(releaseId);
-      await done;
-      return true;
-    });
+    }));
   }
 
   async function listCategories() {
