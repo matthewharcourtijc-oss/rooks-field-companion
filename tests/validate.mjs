@@ -29,6 +29,10 @@ assert.doesNotMatch(androidWorkflow, /^\s*(push|pull_request|workflow_dispatch|w
   "Android workflow must not expose automatic, manual or reusable triggers");
 assert.doesNotMatch(androidWorkflow, /contents:\s*write|packages:\s*write/,
   "disabled Android workflow must not retain write permissions");
+assert.match(nightlyWorkflow, /^on:\s*\[\]\s*$/m,
+  "nightly regression workflow must have no trigger");
+assert.doesNotMatch(nightlyWorkflow, /^\s*(push|pull_request|workflow_dispatch|workflow_call):/m,
+  "nightly regression workflow must not expose triggers");
 
 assert.ok(html.includes("Field Companion | HARCOM Industries"), "app title/brand mismatch");
 assert.match(html, /data-release="0\.9\.9"/, "HTML release metadata must match the v0.9.9 app release");
