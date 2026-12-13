@@ -35,7 +35,7 @@ assert.doesNotMatch(nightlyWorkflow, /^\s*(push|pull_request|workflow_dispatch|w
   "nightly regression workflow must not expose triggers");
 
 assert.ok(html.includes("Field Companion | HARCOM Industries"), "app title/brand mismatch");
-assert.match(html, /data-release="0\.9\.9"/, "HTML release metadata must match the v0.9.10 app release");
+assert.match(html, /data-release="0\.9\.10"/, "HTML release metadata must match the v0.9.10 app release");
 assert.match(worker, /harcom-field-companion-v0.9.18/, "service-worker cache revision must be v0.9.18");
 assert.ok(readme.includes("v0.9.5 — HARCOM Ownership & Provenance"), "README ownership history missing");
 assert.ok(readme.includes("v0.9.9 — Dangerous fungi & berries guide"), "README dangerous-species release note missing");
