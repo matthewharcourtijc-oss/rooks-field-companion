@@ -103,14 +103,14 @@ Candidate review status: ready for automated validation against the production b
 - Review PR: [#30 — Maximum Field Companion upgrade](https://github.com/matthewharcourtijc-oss/rooks-field-companion/pull/30). The older diverged PR #29 is closed and was not merged.
 - Corrected a significant integration omission: the knowledge database and readiness planner existed as modules but were not mounted in the app. Added real Library and Readiness tabs, panels, controls and script loading.
 - Corrected the Android install flow: the install button now starts hidden and is shown only when the browser exposes `navigator.install()` or `beforeinstallprompt`; both paths are covered by the validator harness.
-- Product release candidate label: v0.9.10. Service-worker cache: `harcom-field-companion-v0.9.19`.
+- Product release candidate label: v0.9.10. Service-worker cache: `harcom-field-companion-v0.9.20`.
 - Fixed IndexedDB transaction lifecycle operations; added automatic five-release retention with active and rollback protection.
 - Fully disabled the Pages, Android TWA and nightly GitHub Actions workflows using no triggers (`on: []`) and read-only permissions. Pages has no deploy job. No Actions minutes were used.
 - Added `docs/local-release-test.md` with the complete local Node/Playwright test route.
 
 ### Verification actually completed
 - `tests/validate.mjs`: PASS in an isolated JavaScript harness, including HTML IDs/links, install-flow simulations, manifest/icon checks, disabled-workflow assertions and all 20 app-shell path declarations.
-- `tests/knowledge-engine.mjs`: PASS in an isolated JavaScript harness; 48 articles, 18 categories, 51 sources and all 7 referenced illustrations checked.
+- `tests/knowledge-engine.mjs`: PASS in an isolated JavaScript harness; 48 articles, 18 categories, 48 unique sources and all 7 referenced illustrations checked.
 - `tests/field-readiness.mjs`: PASS using its supplied DOM and storage test doubles, including quota rollback, damaged-data recovery, stale-tab conflict, storage-clear conflict, import and export cases.
 - JavaScript syntax checks: PASS for all app modules and inline scripts.
 - Article metadata/source-reference audit: PASS; no missing required fields or broken internal source IDs found.
