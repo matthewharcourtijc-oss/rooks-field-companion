@@ -8,18 +8,26 @@ const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
 const readme = fs.readFileSync("README.md", "utf8");
 const deploymentWorkflow = fs.readFileSync(".github/workflows/static.yml", "utf8");
 
-// Release-safety regression: CI and deployment remain suspended until
-// a separately approved, budgeted test route is selected. A candidate PR
-// must not trigger Actions or publish GitHub Pages as a side effect.
-assert.ok(deploymentWorkflow.includes("on:\n  workflow_call:"),
-  "the suspended workflow must only be callable by an explicitly approved parent workflow");
-assert.doesNotMatch(deploymentWorkflow, /^  (push|pull_request|workflow_dispatch):/m,
-  "push, pull-request and manual triggers must remain disabled");
-assert.doesNotMatch(deploymentWorkflow, /^  deploy:/m,
-  "the suspended workflow must not contain an active Pages deployment job");
-const topLevelPermissions = deploymentWorkflow.split("jobs:")[0];
-assert.ok(!topLevelPermissions.includes("pages: write") && !topLevelPermissions.includes("id-token: write"),
-  "Pages/OIDC write permissions must not be granted globally");
+// Release-safety regression: both hosted workflows are fully disabled.
+// No trigger, reusable entry point, deployment job or write permission may
+// be present until the owner explicitly approves a budgeted release run.
+assert.match(deploymentWorkflow, /^on:\s*\[\]\s*$/m,
+  "Pages workflow must have no trigger");
+assert.doesNotMatch(deploymentWorkflow, /^\s*(push|pull_request|workflow_dispatch|workflow_call):/m,
+  "Pages workflow must not expose automatic, manual or reusable triggers");
+assert.doesNotMatch(deploymentWorkflow, /^\s*deploy:/m,
+  "disabled Pages workflow must not contain a deployment job");
+assert.doesNotMatch(deploymentWorkflow, /pages:\s*write|id-token:\s*write/,
+  "disabled Pages workflow must not retain deployment permissions");
+assert.match(deploymentWorkflow, /permissions:\n  contents: read/,
+  "disabled Pages workflow must retain read-only permissions");
+const androidWorkflow = fs.readFileSync(".github/workflows/android-twa.yml", "utf8");
+assert.match(androidWorkflow, /^on:\s*\[\]\s*$/m,
+  "Android workflow must have no trigger");
+assert.doesNotMatch(androidWorkflow, /^\s*(push|pull_request|workflow_dispatch|workflow_call):/m,
+  "Android workflow must not expose automatic, manual or reusable triggers");
+assert.doesNotMatch(androidWorkflow, /contents:\s*write|packages:\s*write/,
+  "disabled Android workflow must not retain write permissions");
 
 assert.ok(html.includes("Field Companion | HARCOM Industries"), "app title/brand mismatch");
 assert.match(html, /data-release="0\.9\.9"/, "HTML release metadata must match the v0.9.9 app release");
