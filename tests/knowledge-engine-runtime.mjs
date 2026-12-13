@@ -260,4 +260,20 @@ try {
   else delete globalThis.fetch;
 }
 
-console.log("HARCOM Knowledge Engine runtime tests passed: IndexedDB validation, staging, search, rollback, retention, quota fail-closed Ed25519 package verification and signed update installation.");
+// The library retains five releases, protecting both the active release and its newest rollback point.
+await assert.rejects(() => db.pruneReleases(1), error => error.code === "INVALID_RETENTION");
+for (let index = 1; index <= 7; index += 1) {
+  const release = makePackage("retention-release-" + index);
+  release.createdAt = new Date(Date.now() + index * 1000).toISOString();
+  await db.installRelease(release);
+}
+const retained = await db.listReleases();
+const retainedActive = await db.getActiveRelease();
+assert.equal(retained.length, 5, "automatic cleanup must enforce the five-release retention target");
+assert.equal(retainedActive.id, "retention-release-7");
+assert.ok(retained.some(item => item.id === "retention-release-6" && item.status === "previous"),
+  "the immediately previous active release must remain available for rollback");
+assert.equal(await db.getRelease("retention-release-1"), null,
+  "old inactive releases outside the retention window must be removed");
+
+console.log("HARCOM Knowledge Engine runtime tests passed: IndexedDB validation, staging, search, rollback, five-release retention, quota fail-closed Ed25519 package verification and signed update installation.");
