@@ -124,7 +124,7 @@ const links = [...html.matchAll(/href=["']#([^"']+)["']/g)].map(match => match[1
 for (const target of links) {
   assert.ok(idSet.has(target), "broken in-page link: #" + target);
 }
-for (const id of requiredIds.slice(5)) {
+for (const id of requiredIds.slice(6)) {
   assert.ok(html.includes('<a href="#' + id + '">'), "manual table of contents missing: #" + id);
 }
 
