@@ -337,7 +337,8 @@
     }
 
     await activateRelease(pkg.releaseId);
-    return { ok: true, release: await getActiveRelease(), verified };
+    const retention = await pruneReleases(5).catch(() => ({ kept: null, removed: [], warning: "cleanup-pending" }));
+    return { ok: true, release: await getActiveRelease(), verified, retention };
   }
 
   async function getRelease(releaseId) {
@@ -609,6 +610,50 @@
     });
   }
 
+  async function listReleases() {
+    return withDatabase(async db => {
+      const tx = makeTransaction(db, [STORES.releases], "readonly");
+      const done = transactionDone(tx);
+      const releases = await requestResult(tx.objectStore(STORES.releases).getAll());
+      await done;
+      return releases.sort((a, b) =>
+        String(b.installedAt || b.createdAt).localeCompare(String(a.installedAt || a.createdAt))
+      );
+    });
+  }
+
+  async function pruneReleases(maxReleases) {
+    const limit = maxReleases === undefined ? 5 : Number(maxReleases);
+    if (!Number.isInteger(limit) || limit < 2 || limit > 50) {
+      fail("INVALID_RETENTION", "Release retention must be a whole number between 2 and 50.");
+    }
+    const active = await getActiveRelease();
+    const releases = await listReleases();
+    if (!active) return { kept: releases.length, removed: [] };
+
+    const keep = new Set([active.id]);
+    // Preserve the most recently installed rollback point even when it is older
+    // than the newest staged/previous records.
+    const previous = releases.find(item => item.id !== active.id && item.status === "previous");
+    if (previous) keep.add(previous.id);
+    for (const release of releases) {
+      if (keep.size >= limit) break;
+      keep.add(release.id);
+    }
+
+    const removed = [];
+    for (const release of releases) {
+      if (keep.has(release.id)) continue;
+      try {
+        if (await discardRelease(release.id)) removed.push(release.id);
+      } catch (error) {
+        // Another tab may have activated this release after the snapshot.
+        if (!error || error.code !== "ACTIVE_RELEASE") throw error;
+      }
+    }
+    return { kept: (await listReleases()).length, removed };
+  }
+
   async function storageStatus() {
     const storage = root.navigator && root.navigator.storage;
     if (!storage || !storage.estimate) return { supported: false, persistent: false, usage: null, quota: null };
@@ -641,6 +686,8 @@
     verifyStagedRelease,
     activateRelease,
     discardRelease,
+    listReleases,
+    pruneReleases,
     listCategories,
     listArticles,
     getArticle,
