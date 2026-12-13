@@ -401,31 +401,10 @@
       "accessedAt": "2026-11-04"
     },
     {
-      "id": "outdoor-fire",
-      "title": "Fire safety outdoors",
-      "publisher": "GOV.UK / Home Office",
-      "url": "https://www.gov.uk/government/publications/fire-safety-outdoors/fire-safety-outdoors-accessible-version",
-      "accessedAt": "2026-11-04"
-    },
-    {
-      "id": "countryside-code",
-      "title": "The Countryside Code",
-      "publisher": "GOV.UK / Natural England",
-      "url": "https://www.gov.uk/government/publications/the-countryside-code/the-countryside-code-advice-for-countryside-visitors",
-      "accessedAt": "2026-11-04"
-    },
-    {
       "id": "scout-knots",
       "title": "Simple knots guide",
       "publisher": "The Scout Association",
       "url": "https://prod-cms.scouts.org.uk/media/2709/scout-adventures-simple-knots-guide.pdf",
-      "accessedAt": "2026-11-04"
-    },
-    {
-      "id": "dwi-water",
-      "title": "Receiving a Boil Water Notice",
-      "publisher": "Drinking Water Inspectorate",
-      "url": "https://www.dwi.gov.uk/receiving-a-boil-water-notice/",
       "accessedAt": "2026-11-04"
     },
     {
@@ -2499,7 +2478,7 @@
       "safetyLevel": "caution",
       "reviewedAt": "2026-11-04",
       "sourceIds": [
-        "countryside-code",
+        "govuk-countryside-code",
         "bmc-wild-camp"
       ],
       "illustration": "./knowledge/illustrations/tarp-a-frame.svg",
@@ -2590,8 +2569,8 @@
       "safetyLevel": "high",
       "reviewedAt": "2026-11-04",
       "sourceIds": [
-        "outdoor-fire",
-        "countryside-code",
+        "govuk-outdoor-fire",
+        "govuk-countryside-code",
         "bmc-wild-camp"
       ],
       "illustration": "./knowledge/illustrations/fire-safety.svg",
@@ -2637,7 +2616,7 @@
       "safetyLevel": "high",
       "reviewedAt": "2026-11-04",
       "sourceIds": [
-        "dwi-water",
+        "dwi-boil-water",
         "cdc-emergency-water"
       ],
       "illustration": "./knowledge/illustrations/water-treatment.svg",
