@@ -133,6 +133,18 @@
     articleContent.replaceChildren();
     articleContent.appendChild(node("div", "knowledge-article-meta", article.jurisdiction + " • REVIEWED " + article.reviewedAt));
     articleContent.appendChild(node("h2", "", article.title));
+    const records = window.HarcomFieldRecords;
+    if (records) {
+      const save = node("button", "secondary", "SAVE TO MY REFERENCES");
+      save.type = "button";
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try { const saved = await records.toggleBookmark(article.id, article.title); save.textContent = saved ? "SAVED TO MY REFERENCES" : "SAVE TO MY REFERENCES"; }
+        catch (error) { save.textContent = "SAVE FAILED — TRY AGAIN"; }
+        finally { save.disabled = false; }
+      });
+      articleContent.appendChild(save);
+    }
     articleContent.appendChild(node("p", "knowledge-article-summary", article.summary));
     articleContent.appendChild(node("p", "knowledge-article-body", article.body));
     if (typeof article.illustration === "string" && /^\.\/knowledge\/illustrations\/[a-z0-9-]+\.svg$/.test(article.illustration)) {
