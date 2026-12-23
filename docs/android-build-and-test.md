@@ -44,7 +44,11 @@ app/build/outputs/apk/debug/app-debug.apk
 
 **No APK has yet been built.** The current development environment has not provided a verified Android SDK/Gradle build, so compilation and Room code generation remain unverified. The toolchain pin is a compatibility correction based on the published Kotlin/Android/Gradle compatibility tables; it is not a substitute for a real build.
 
-## Backup and recovery design gate\n\nThe architecture and failure model are recorded in `docs/android-encrypted-backup-architecture.md`. This is design documentation only: no native encrypted backup/restore implementation exists yet. The design explicitly blocks implementation until the pinned SQLCipher snapshot API and Android-compatible KDF are verified on a real local build.\n\n## Verification status
+## Backup and recovery design gate
+
+The architecture and failure model are recorded in `docs/android-encrypted-backup-architecture.md`. This is design documentation only: no native encrypted backup/restore implementation exists yet. The design explicitly blocks implementation until the pinned SQLCipher snapshot API and Android-compatible KDF are verified on a real local build.
+
+## Verification status
 
 - **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, SQLCipher Room integration, Keystore-wrapped database key manager, instrumentation tests for isolated encrypted Room access (including close/reopen persistence), PWA import validation, offline SVG parsing/rendering and private-media integrity/path-confinement, bounded PDF rendering and capped text preview, Compose screens for equipment/trips/notes/tasks/mission logs/readiness, saved-article bookmarks, bundled offline library and illustrations, bounded atomic media import, orphan reconciliation, downsampled previews, verified FileProvider open flow, path-confined deletion and AndroidSVG rendering source.
 - **Static checks only:** bundled JSON was parsed previously (48 articles, 18 categories, 48 source records); the malformed escaped import separators in the initial activity source have been repaired.
