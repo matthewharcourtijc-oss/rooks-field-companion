@@ -39,6 +39,8 @@ dependencies {
     androidTestImplementation(composeBom)
 
     implementation("androidx.core:core-ktx:1.17.0")
+    // Apache-2.0; renders the bundled offline SVG field diagrams without a WebView.
+    implementation("com.caverock:androidsvg-aar:1.4")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
