@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
+import android.graphics.Bitmap\nimport android.graphics.BitmapFactory\nimport androidx.compose.foundation.Image\nimport androidx.compose.foundation.clickable\nimport androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,7 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -59,7 +59,7 @@ import uk.co.harcom.fieldcompanion.data.EquipmentEntity
 import uk.co.harcom.fieldcompanion.data.FieldDatabase
 import uk.co.harcom.fieldcompanion.data.MediaAssetEntity
 import uk.co.harcom.fieldcompanion.data.TripEntity
-import java.util.UUID
+import java.util.UUID\nimport org.json.JSONObject
 
 private val HarcomOrange = Color(0xFFE87524)
 private val Graphite = Color(0xFF171B1F)
@@ -138,8 +138,58 @@ private fun HomeScreen() {
 
 @Composable
 private fun LibraryScreen() {
-    Text("OFFLINE LIBRARY", color = HarcomOrange, style = MaterialTheme.typography.titleLarge)
-    Text("The native content catalogue is being migrated from the existing field manual. This screen is deliberately honest until the reviewed articles and illustrations are bundled.", color = Color.White)
+    val context = LocalContext.current
+    val articles = remember {
+        val json = context.assets.open("field-library/content/uk-core-v1.json").bufferedReader().use { it.readText() }
+        val array = JSONObject(json).getJSONArray("articles")
+        List(array.length()) { array.getJSONObject(it) }
+    }
+    var query by remember { mutableStateOf("") }
+    var selectedArticle by remember { mutableStateOf<JSONObject?>(null) }
+
+    if (selectedArticle != null) {
+        val article = selectedArticle!!
+        Button(onClick = { selectedArticle = null }) { Text("BACK TO LIBRARY") }
+        Text(article.optString("title"), color = HarcomOrange, style = MaterialTheme.typography.titleLarge)
+        Text(article.optString("summary"), color = Color.LightGray)
+        Spacer(Modifier.height(8.dp))
+        Text(article.optString("body"), color = Color.White)
+        val steps = article.optJSONArray("steps")
+        if (steps != null && steps.length() > 0) {
+            Spacer(Modifier.height(10.dp))
+            Text("WHAT TO DO", color = HarcomOrange, style = MaterialTheme.typography.titleMedium)
+            for (index in 0 until steps.length()) Text("${index + 1}. ${steps.getString(index)}", color = Color.White, modifier = Modifier.padding(vertical = 3.dp))
+        }
+        val dangers = article.optJSONArray("dangers")
+        if (dangers != null && dangers.length() > 0) {
+            Spacer(Modifier.height(10.dp))
+            Text("DANGERS", color = HarcomOrange, style = MaterialTheme.typography.titleMedium)
+            for (index in 0 until dangers.length()) Text("• ${dangers.getString(index)}", color = Color.White, modifier = Modifier.padding(vertical = 3.dp))
+        }
+        Text(article.optString("stopAndGetHelp"), color = Color(0xFFFFB18A), modifier = Modifier.padding(top = 10.dp))
+    } else {
+        Text("OFFLINE FIELD LIBRARY", color = HarcomOrange, style = MaterialTheme.typography.titleLarge)
+        Text("${articles.size} reference articles bundled in this app.", color = Color.LightGray)
+        OutlinedTextField(query, { query = it }, label = { Text("Search field guidance") }, modifier = Modifier.fillMaxWidth())
+        val filtered = articles.filter { article ->
+            listOf("title", "summary", "body", "categoryId").any { article.optString(it).contains(query, ignoreCase = true) } ||
+                article.optJSONArray("tags")?.let { tags -> (0 until tags.length()).any { tags.getString(it).contains(query, true) } } == true
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+            items(filtered, key = { it.getString("id") }) { article ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { selectedArticle = article },
+                    colors = CardDefaults.cardColors(containerColor = Panel)
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(article.optString("title"), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        Text(article.optString("summary"), color = Color.LightGray, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(article.optString("categoryId").uppercase(), color = HarcomOrange, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -291,17 +341,25 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(assets, key = { it.id }) { asset ->
             Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column(Modifier.weight(1f)) {
-                        Text(asset.displayName, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("${asset.mimeType} • ${asset.byteSize} bytes", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Button(onClick = {
-                        scope.launch {
-                            withContext(Dispatchers.IO) { File(context.filesDir, asset.relativePath).delete() }
-                            database.fieldDao().deleteMedia(asset.id)
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    if (asset.mimeType.startsWith("image/")) {
+                        val bitmap by produceState<Bitmap?>(initialValue = null, asset.id) {
+                            value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(File(context.filesDir, asset.relativePath).absolutePath) }
                         }
-                    }) { Text("DELETE") }
+                        bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = asset.displayName, modifier = Modifier.fillMaxWidth().height(180.dp)) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(asset.displayName, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("${asset.mimeType} • ${asset.byteSize} bytes", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Button(onClick = {
+                            scope.launch {
+                                withContext(Dispatchers.IO) { File(context.filesDir, asset.relativePath).delete() }
+                                database.fieldDao().deleteMedia(asset.id)
+                            }
+                        }) { Text("DELETE") }
+                    }
                 }
             }
         }
