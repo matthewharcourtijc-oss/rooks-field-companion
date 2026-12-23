@@ -2,39 +2,44 @@
 
 ## Project state
 
-The standalone Android project is under `app/` on branch `native/android-standalone`. It is a new native Kotlin/Jetpack Compose application, not a WebView wrapper.
+The standalone Android project is under `app/` on branch `native/android-standalone`. It is a native Kotlin/Jetpack Compose application, not a WebView wrapper.
 
 Implemented starter modules:
-- Native launcher activity and HARCOM dark/orange navigation.
+- Native launcher activity, HARCOM graphite/orange palette and adaptive launcher icon.
 - Room database with equipment, trips, notes, tasks, mission logs, bookmarks and media metadata entities.
 - Equipment add/list/delete flow.
 - Trip add/list flow.
 - Notes add/list flow.
-- Private photo/document import using Android's system document picker; selected files are copied to app-private `filesDir/media`, hashed with SHA-256, and indexed in Room.
-- Media list and delete flow.
+- Searchable offline library using the existing 48 UK-first articles, 18 categories and 48 source records bundled into Android assets.
+- Seven original SVG field illustrations copied into APK assets; inline rendering inside article screens remains pending.
+- Private photo/document import using Android's system document picker; selected files are copied to app-private `filesDir/media`, hashed with SHA-256 and indexed in Room.
+- Media list, image previews for imported raster images and delete flow.
 
 ## Build
 
-Open the repository in Android Studio and select the `native/android-standalone` branch. Open the repository root as a Gradle project and allow Gradle sync to complete. Build the debug APK with:
+Open the repository in Android Studio and select the `native/android-standalone` branch. Open the repository root as a Gradle project and allow Gradle sync to complete.
+
+The project currently has no Gradle wrapper JAR or checked-in wrapper scripts. Use Android Studio's Gradle integration with a compatible installed Gradle distribution, or generate and verify a wrapper before using:
 
 ```bash
 ./gradlew :app:assembleDebug
 ```
 
-The expected APK output, after a successful build, is:
+Expected APK output after a successful build:
 
 ```
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The repository currently does not include a Gradle wrapper JAR. Generate/verify the wrapper from an installed compatible Gradle distribution in Android Studio before relying on the command above. No APK has yet been built.
+**No APK has yet been built.**
 
 ## Verification status
 
-- **Committed:** Android Gradle project files, launcher manifest, Room entities/DAO/database, initial Compose screens and private media import.
+- **Committed:** Android Gradle project files, launcher manifest, Room entities/DAO/database, initial Compose screens, searchable offline article library, bundled reference JSON and seven SVG illustration assets, private media import and raster image previews.
+- **Static checks:** bundled JSON parses successfully; it contains 48 articles, 18 categories and 48 source records. MainActivity and database source delimiters are balanced. This is not a Kotlin compilation.
 - **Not yet verified:** Gradle sync, Kotlin compilation, Room KAPT code generation, APK assembly, emulator tests and physical Samsung Galaxy S22 installation.
-- **Not yet implemented:** production encryption, encrypted backup/restore, migration importer from PWA IndexedDB exports, full offline knowledge article/illustration bundle, media thumbnails/previews, readiness UI, mission log UI, bookmark UI, and content parity.
-- **Important:** the initial Room database currently uses the platform SQLite implementation without SQLCipher. Do not enter sensitive information into this alpha build. Encryption and recovery must be proven before migration of real personal data.
+- **Not yet implemented:** production database encryption, encrypted backup/restore, migration importer from PWA IndexedDB exports, inline rendering of bundled SVG illustrations, generated thumbnails, readiness UI, mission log UI, bookmark UI and full content parity.
+- **Important:** the initial Room database currently uses platform SQLite without SQLCipher. Do not enter sensitive information into this alpha build. Encryption and recovery must be proven before migration of real personal data.
 
 ## Acceptance gates
 
