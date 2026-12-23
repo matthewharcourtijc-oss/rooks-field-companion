@@ -88,7 +88,7 @@ private val HarcomOrange = Color(0xFFE87524)
 private val Graphite = Color(0xFF171B1F)
 private val Panel = Color(0xFF242A30)
 
-private suspend fun verifyPrivateMedia(context: android.content.Context, asset: MediaAssetEntity): File =
+internal suspend fun verifyPrivateMedia(context: android.content.Context, asset: MediaAssetEntity): File =
     withContext(Dispatchers.IO) {
         val mediaRoot = File(context.filesDir, "media").canonicalFile
         val file = File(context.filesDir, asset.relativePath).canonicalFile
