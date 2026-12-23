@@ -2,6 +2,7 @@ package uk.co.harcom.fieldcompanion
 
 import android.os.Bundle
 import android.content.Intent
+import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
@@ -79,11 +81,33 @@ import uk.co.harcom.fieldcompanion.data.importLegacyBatch
 import uk.co.harcom.fieldcompanion.data.importPwaBackup
 import uk.co.harcom.fieldcompanion.data.TripEntity
 import java.util.UUID
+import java.security.MessageDigest
 import org.json.JSONObject
 
 private val HarcomOrange = Color(0xFFE87524)
 private val Graphite = Color(0xFF171B1F)
 private val Panel = Color(0xFF242A30)
+
+private suspend fun verifyPrivateMedia(context: android.content.Context, asset: MediaAssetEntity): File =
+    withContext(Dispatchers.IO) {
+        val mediaRoot = File(context.filesDir, "media").canonicalFile
+        val file = File(context.filesDir, asset.relativePath).canonicalFile
+        require(file.parentFile == mediaRoot) { "Invalid private media path." }
+        require(file.isFile && file.length() == asset.byteSize) { "The stored file is missing or has changed size." }
+
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(16 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        require(actual.equals(asset.sha256, ignoreCase = true)) { "Integrity check failed. The file was not opened." }
+        file
+    }
 
 private fun decodeMediaPreview(file: File): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -571,19 +595,38 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
                         val bitmap by produceState<Bitmap?>(initialValue = null, asset.id) {
                             value = withContext(Dispatchers.IO) { decodeMediaPreview(File(context.filesDir, asset.relativePath)) }
                         }
+                        DisposableEffect(bitmap) {
+                            onDispose { bitmap?.takeIf { !it.isRecycled }?.recycle() }
+                        }
                         bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = asset.displayName, modifier = Modifier.fillMaxWidth().height(180.dp)) }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(asset.displayName, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("${asset.mimeType} • ${asset.byteSize} bytes", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
                         }
-                        Button(onClick = {
-                            scope.launch {
-                                withContext(Dispatchers.IO) { File(context.filesDir, asset.relativePath).delete() }
-                                database.fieldDao().deleteMedia(asset.id)
-                            }
-                        }) { Text("DELETE") }
+                        Column {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    try {
+                                        val file = verifyPrivateMedia(context, asset)
+                                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                        val viewIntent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, asset.mimeType)
+                                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        context.startActivity(Intent.createChooser(viewIntent, "Open field file"))
+                                        message = "Integrity verified: ${asset.displayName}"
+                                    } catch (error: Exception) {
+                                        message = "Could not open file: ${error.message ?: "unknown error"}"
+                                    }
+                                }
+                            }) { Text("OPEN") }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { File(context.filesDir, asset.relativePath).delete() }
+                                    database.fieldDao().deleteMedia(asset.id)
+                                }
+                            }) { Text("DELETE") }
+                        }
                     }
                 }
             }
