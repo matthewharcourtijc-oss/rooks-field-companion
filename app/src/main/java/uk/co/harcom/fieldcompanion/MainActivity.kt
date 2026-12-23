@@ -654,7 +654,7 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
                         }
                     } else if (asset.mimeType == "text/plain") {
                         val preview by produceState<String?>(initialValue = null, asset.id) {
-                            preview = withContext(Dispatchers.IO) {
+                            value = withContext(Dispatchers.IO) {
                                 runCatching { readTextPreview(verifyPrivateMedia(context, asset)) }.getOrNull()
                             }
                         }
