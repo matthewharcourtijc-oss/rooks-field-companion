@@ -31,7 +31,9 @@ The format must contain:
 - one encrypted payload containing a consistent database snapshot and media entries;
 - a manifest inside the authenticated payload containing database schema version, entry names, byte lengths, SHA-256 hashes, media metadata and per-table record counts.
 
-The selected KDF and parameters are a release decision, not a guess. Evaluate a maintained Android-compatible memory-hard KDF implementation, its licence, Android API compatibility, maintenance status and test vectors. If no acceptable dependency is available, document the trade-off and threat model before selecting a standard-library fallback. Never silently downgrade KDF strength based on device speed.
+**KDF investigation (2026-12-23):** Signal's Android Argon2 wrapper exposes Argon2id but is GPL-3.0; do not add it without an explicit project-wide licensing decision. Bouncy Castle's Java lightweight API exposes `Argon2BytesGenerator` and `Argon2Parameters`, is published for Java 8+ and uses the permissive Bouncy Castle licence. It is the preferred candidate for a small prototype, subject to confirming the exact artifact/version, Android runtime compatibility, official Argon2 test vectors and S22 memory/time cost. No KDF dependency has been added and no security claim is made yet.
+
+Never silently downgrade KDF strength based on device speed.
 
 Use AES-256-GCM or another reviewed authenticated-encryption construction supported by the selected crypto provider. Authenticate the complete header as associated data. Reject unknown versions, unknown algorithms, invalid parameter ranges, oversized declared lengths and truncated input before allocating large buffers. Never reuse a nonce with the same derived key.
 
@@ -44,6 +46,8 @@ Do not copy the live database file with ordinary file I/O while Room/SQLCipher m
 4. verify the snapshot can be opened using the intended SQLCipher key in an isolated test database;
 5. include all referenced private media and verify each file against its recorded size and SHA-256;
 6. release the maintenance gate and reopen normal app access even after failure.
+
+**Verified dependency finding (2026-12-23):** SQLCipher for Android 4.22.0 explicitly registers `sqlcipher_export()` at connection initialization, and its upstream release notes describe this as available on all connections. SQLCipher's SQLite backup API is not supported for encrypted databases. The upstream Android README documents both the `SQLiteDatabase` API and Room 2's `SupportOpenHelperFactory`. Therefore the implementation investigation should centre on a controlled `sqlcipher_export()` into a private staging database, not SQLite's backup API and not a blind copy of the live DB file. The exact SQL statements, attach-key handling, close/checkpoint ordering and re-open behaviour still require an isolated Android instrumentation test against the pinned AAR before production use.
 
 Do not invent SQLCipher method names or assume Room exposes a safe raw-file snapshot API. Verify exact API signatures and behaviour against the pinned library before writing this layer.
 
@@ -119,4 +123,4 @@ The values must be chosen against realistic S22 storage/memory limits and writte
 
 ## Current status
 
-This document is an architecture decision and implementation gate only. No encrypted backup or restore code is claimed to exist. The next implementation step is to build and run the pinned project locally, verify the exact SQLCipher snapshot/restore API and KDF dependency on Android, then implement the format and crash-safe restore journal with isolated instrumentation tests.
+This document remains an architecture decision and implementation gate for encrypted backup/restore. No encrypted backup or restore code is claimed to exist. The SQLCipher investigation has narrowed the snapshot approach to a controlled `sqlcipher_export()` staging flow; the SQLite backup API is not suitable for encrypted databases. The KDF candidate is Bouncy Castle Argon2id, pending Android runtime and performance verification. The next implementation step is to build and run the pinned project locally, prove the export flow and KDF on Android, then implement the format and crash-safe restore journal with isolated instrumentation tests.
