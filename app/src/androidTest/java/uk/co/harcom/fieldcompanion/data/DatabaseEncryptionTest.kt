@@ -28,32 +28,24 @@ class DatabaseEncryptionTest {
         val passphrase = firstKey.copyOf()
         val databaseName = "cipher-test-${UUID.randomUUID()}.db"
         val databaseFile = context.getDatabasePath(databaseName)
-        val database = try {
-            assertArrayEquals("Keystore-wrapped key must be stable", firstKey, secondKey)
-            System.loadLibrary("sqlcipher")
-            Room.databaseBuilder(context, FieldDatabase::class.java, databaseName)
-                .openHelperFactory(SupportOpenHelperFactory(passphrase))
-                .build()
-        } catch (error: Exception) {
-            firstKey.fill(0)
-            secondKey.fill(0)
-            passphrase.fill(0)
-            throw error
-        }
+        var database: FieldDatabase? = null
 
         try {
+            assertArrayEquals("Keystore-wrapped key must be stable", firstKey, secondKey)
+            System.loadLibrary("sqlcipher")
+            database = Room.databaseBuilder(context, FieldDatabase::class.java, databaseName)
+                .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                .build()
+
             database.fieldDao().saveNote(NoteEntity("cipher-check", "Encrypted", "Room write test"))
             val saved = database.fieldDao().notes().first().single()
             assertEquals("Encrypted", saved.title)
-        } finally {
-            database.close()
-        }
 
-        try {
             assertTrue("Encrypted database file must exist", databaseFile.exists())
             assertTrue("Encrypted database file must not be empty", databaseFile.length() > 16)
             assertFalse("Database header must not be plain SQLite", hasPlainSqliteHeader(databaseFile))
         } finally {
+            database?.close()
             context.deleteDatabase(databaseName)
             firstKey.fill(0)
             secondKey.fill(0)
