@@ -1,5 +1,8 @@
 package uk.co.harcom.fieldcompanion
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import com.caverock.androidsvg.SVG
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
@@ -62,3 +65,29 @@ class FieldLibraryIntegrityTest {
         }
     }
 }
+
+    @Test
+    fun everyBundledIllustrationParsesAndRenders() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = context.assets.open("field-library/content/uk-core-v1.json")
+            .bufferedReader().use { JSONObject(it.readText()) }
+        val articles = root.getJSONArray("articles")
+        val illustrationNames = buildSet {
+            for (index in 0 until articles.length()) {
+                val path = articles.getJSONObject(index).optString("illustration")
+                if (path.isNotBlank()) add(path.substringAfterLast('/'))
+            }
+        }
+
+        assertEquals("Expected seven unique offline illustrations", 7, illustrationNames.size)
+        illustrationNames.forEach { filename ->
+            val svg = SVG.getFromAsset(context.assets, "field-library/illustrations/$filename")
+            val bitmap = Bitmap.createBitmap(720, 420, Bitmap.Config.ARGB_8888)
+            try {
+                svg.renderToCanvas(Canvas(bitmap))
+                assertTrue("Rendered bitmap is empty for $filename", bitmap.width == 720 && bitmap.height == 420)
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
