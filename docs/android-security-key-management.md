@@ -1,6 +1,6 @@
 # Database encryption and recovery decision
 
-**Status:** selected implementation direction; code and proof-of-capability still pending.  
+**Status:** SQLCipher and Keystore key wrapping are implemented in source; proof-of-capability and encrypted backup/restore remain pending.  
 **Applies to:** native Android app only.  
 **Release rule:** do not migrate real personal records or distribute a user-data build until encryption and recovery tests pass.
 
@@ -8,10 +8,10 @@
 
 Use SQLCipher for Android Community Edition with Room 2 integration for the current Room 2.8.x project.
 
-- Pin SQLCipher for Android to the latest stable 4.x release, currently 4.22.0; do not adopt the 5.0 release candidate in a production build.
+- SQLCipher for Android is pinned to stable 4.22.0; do not adopt the 5.0 release candidate in a production build.
 - Use the current `net.zetetic:sqlcipher-android` artifact and the matching `androidx.sqlite` API version from the official SQLCipher integration guide.
 - Load the native library before opening the encrypted database.
-- Connect Room 2 through SQLCipher's `SupportOpenHelperFactory`.
+- Connect Room 2 through SQLCipher's `SupportOpenHelperFactory` (implemented in `FieldDatabase`).
 - Keep the existing Room schema migrations; schema migration and encryption are separate concerns.
 - Pin versions and verify the exact dependency graph in a clean Android build before adoption.
 
@@ -22,7 +22,7 @@ The current alpha database is plain SQLite. Because this branch is not released 
 ## Key hierarchy
 
 - Generate a cryptographically random database key on first launch.
-- Wrap that key using an AES-GCM key generated and held by Android Keystore.
+- Wrap that key using an AES-GCM key generated and held by Android Keystore (implemented in `DatabaseKeyStore`).
 - Store only the wrapped database key in app-private, non-backed-up storage.
 - Never hard-code a passphrase, store a raw database key in preferences, or log key material.
 - Treat Keystore invalidation, device migration and app reinstall as explicit recovery states; fail closed rather than silently opening plaintext SQLite.
@@ -54,4 +54,4 @@ A local Keystore key alone cannot recover data after uninstall or device loss. B
 
 ## Important current limitation
 
-No encryption code, encrypted backup or restore code is implemented yet. This document is a design decision, not proof of security. Keep the alpha database free of sensitive personal information until all proof tests pass.
+SQLCipher database wiring and Keystore key wrapping are now implemented in source, but no Android build or runtime proof has been completed. Encrypted backup and restore are not implemented. This document and source code are not proof of security. Keep the alpha database free of sensitive personal information until all proof tests pass.
