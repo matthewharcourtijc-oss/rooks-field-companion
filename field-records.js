@@ -46,13 +46,13 @@
     if(!/^\d{4}-\d{2}-\d{2}$/.test(endDate)||endDate<startDate)error("INVALID_RECORD","Trip end date must be on or after its start date.");
     return {id:input.id?clean(input.id,100,"ID"):id(),title:clean(input.title,LIMITS.title,"Trip title"),location:clean(input.location||"",160,"Location",false),startDate,endDate,route:clean(input.route||"",LIMITS.text,"Route",false),checkIn:clean(input.checkIn||"",160,"Check-in plan",false),notes:clean(input.notes||"",LIMITS.text,"Notes",false),createdAt:input.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
   }
-  async function list(store){if(!Object.values(STORES).includes(store)||store==="meta")error("INVALID_STORE","Unknown records collection.");return withDb(async db=>{const tx=db.transaction(store,"readonly"),p=request(tx.objectStore(store).getAll());const rows=await p;await done(tx);return rows.sort((a,b)=>(b.updatedAt||b.savedAt||"").localeCompare(a.updatedAt||a.savedAt||""));});}
+  async function list(store){if(!Object.values(STORES).includes(store)||store==="meta")error("INVALID_STORE","Unknown records collection.");return withDb(async db=>{const tx=db.transaction(store,"readonly"),finished=done(tx),rows=await request(tx.objectStore(store).getAll());await finished;return rows.sort((a,b)=>(b.updatedAt||b.savedAt||"").localeCompare(a.updatedAt||a.savedAt||""));});}
   async function saveEquipment(input){const row=validateEquipment(input);return withDb(async db=>{const tx=db.transaction(STORES.equipment,"readwrite",{durability:"strict"});tx.objectStore(STORES.equipment).put(row);await done(tx);return row;});}
   async function saveTrip(input){const row=validateTrip(input);return withDb(async db=>{const tx=db.transaction(STORES.trips,"readwrite",{durability:"strict"});tx.objectStore(STORES.trips).put(row);await done(tx);return row;});}
   async function remove(store,key){if(![STORES.equipment,STORES.trips,STORES.bookmarks].includes(store))error("INVALID_STORE","Unknown records collection.");return withDb(async db=>{const tx=db.transaction(store,"readwrite",{durability:"strict"});tx.objectStore(store).delete(key);await done(tx);return true;});}
   async function toggleBookmark(articleId,title){
     articleId=clean(articleId,120,"Article ID");title=clean(title,LIMITS.title,"Article title");
-    return withDb(async db=>{const tx=db.transaction(STORES.bookmarks,"readwrite",{durability:"strict"}),s=tx.objectStore(STORES.bookmarks),existing=await request(s.get(articleId));if(existing)s.delete(articleId);else s.put({articleId,title,savedAt:new Date().toISOString()});await done(tx);return !existing;});
+    return withDb(async db=>{const tx=db.transaction(STORES.bookmarks,"readwrite",{durability:"strict"}),finished=done(tx),s=tx.objectStore(STORES.bookmarks),req=s.get(articleId);let saved=false;req.onsuccess=()=>{saved=!req.result;if(saved)s.put({articleId,title,savedAt:new Date().toISOString()});else s.delete(articleId);};await finished;return saved;});
   }
   async function exportAll(){
     const data={format:"harcom-field-records",schemaVersion:1,exportedAt:new Date().toISOString(),equipment:await list(STORES.equipment),trips:await list(STORES.trips),bookmarks:await list(STORES.bookmarks)};
@@ -61,6 +61,7 @@
   function validateBackup(input){
     if(!input||input.format!=="harcom-field-records"||input.schemaVersion!==1)error("INVALID_BACKUP","Unsupported field records backup.");
     for(const key of ["equipment","trips","bookmarks"])if(!Array.isArray(input[key])||input[key].length>LIMITS.records)error("INVALID_BACKUP","Backup collection is invalid or too large.");
+    if(input.equipment.some(x=>!x||typeof x.id!=="string"||!x.id)||input.trips.some(x=>!x||typeof x.id!=="string"||!x.id))error("INVALID_BACKUP","Every equipment and trip record must have an existing identifier.");
     const equipment=input.equipment.map(validateEquipment),trips=input.trips.map(validateTrip);
     const bookmarks=input.bookmarks.map(b=>({articleId:clean(b.articleId,120,"Article ID"),title:clean(b.title,LIMITS.title,"Article title"),savedAt:typeof b.savedAt==="string"?b.savedAt:new Date().toISOString()}));
     if(new Set(equipment.map(x=>x.id)).size!==equipment.length||new Set(trips.map(x=>x.id)).size!==trips.length||new Set(bookmarks.map(x=>x.articleId)).size!==bookmarks.length)error("INVALID_BACKUP","Backup contains duplicate record identifiers.");
