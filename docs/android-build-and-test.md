@@ -16,7 +16,7 @@ The standalone Android project is on branch `native/android-app` and is proposed
 - Native Equipment, Trips and Notes screens; Records screen for task checklists, mission logs and readiness checks; Library supports saved-article bookmarks and a saved-only filter. The bottom bar keeps four primary destinations and groups Trips, Notes and Media under More to avoid squeezing seven tabs onto a phone. The Records screen renders at most the newest 100 tasks, logs and readiness checks at once so large imports do not compose thousands of rows.
 - PWA standard-JSON backup importer for existing tasks, notes and mission logs. It validates file size, record counts, IDs, text and timestamps before showing a confirmation dialog; imports are transactional and matching imported IDs are skipped rather than overwritten.
 - Searchable offline library using 48 UK-first articles, 18 categories and 48 source records bundled into Android assets; users can save/remove bookmarks and filter to saved articles.
-- Seven original SVG field illustrations copied into APK assets; inline rendering remains pending.
+- Seven original SVG field illustrations copied into APK assets; the article detail screen now renders its bundled illustration through AndroidSVG 1.4 (Apache-2.0), without a WebView or external resource loading.
 - Private photo/document import using Android's system document picker.
 - Imports are capped at 25 MB, streamed into a temporary file, SHA-256 hashed, synced and renamed into place before Room metadata is saved.
 - Failed imports and failed metadata writes remove their partial/final files; the media screen reconciles orphaned/missing records on open.
@@ -47,7 +47,7 @@ app/build/outputs/apk/debug/app-debug.apk
 - **Static checks only:** bundled JSON was parsed previously (48 articles, 18 categories, 48 source records); the malformed escaped import separators in the initial activity source have been repaired.
 - **Not yet verified:** Gradle sync, Kotlin compilation, Room KAPT code generation, schema JSON generation, execution of instrumentation tests, APK assembly, emulator tests and physical Samsung Galaxy S22 installation.
 - **Implemented but not yet verified:** SQLCipher database encryption and Keystore-wrapped key management. The instrumentation test checks the encrypted file header and a close/reopen persistence cycle, but has not been run.
-- **Not yet implemented:** native encrypted backup/restore, inline SVG rendering and thumbnail generation. PWA standard-JSON import is implemented for tasks, notes and mission logs only; it does not migrate kit, trips, bookmarks, readiness records or media.
+- **Not yet implemented:** native encrypted backup/restore and thumbnail generation. SVG rendering is now wired in source but has not been compiled or run on an Android device. PWA standard-JSON import is implemented for tasks, notes and mission logs only; it does not migrate kit, trips, bookmarks, readiness records or media.
 - **Important:** encryption is now wired in source but has not passed a real Android build or runtime verification. Do not enter sensitive information into this alpha until encrypted-file inspection, key-loss handling and recovery tests pass.
 
 ## Acceptance gates
@@ -58,7 +58,7 @@ app/build/outputs/apk/debug/app-debug.apk
 4. Verify Room v1-to-v2 migration against an exported v1 schema and test database.
 5. Import image, PDF and text file; verify hash and private storage location.
 6. Test over-limit files, duplicate names, low storage and interrupted imports.
-7. Implement the architecture in `docs/android-encrypted-backup-architecture.md`; prove authenticated encrypted backup, fresh-device recovery, crash-safe restore journaling and rollback under injected failures.
+7. Implement the architecture in `docs/android-encrypted-backup-architecture.md`; prove authenticated encrypted backup, fresh-device recovery, crash-safe restore journaling and rollback under injected failures. The snapshot investigation must use SQLCipher's documented `sqlcipher_export()` route, not SQLite's unsupported backup API for encrypted databases.
 8. Test PWA standard-JSON import with valid, malformed, duplicate-ID, oversized and interrupted cases; compare record counts and source IDs. Confirm the original PWA data remains untouched.
 9. Test airplane mode and app upgrade.
 10. Complete independent security and content review.
