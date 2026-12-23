@@ -2,13 +2,11 @@ package uk.co.harcom.fieldcompanion
 
 import android.os.Bundle
 import android.content.Intent
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import java.io.File
-import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
@@ -294,45 +292,14 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
+            var importedPath: File? = null
             try {
-                val resolver = context.contentResolver
-                val displayName = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-                    ?: "Imported file"
-                val mime = resolver.getType(uri) ?: "application/octet-stream"
-                val folder = File(context.filesDir, "media").apply { mkdirs() }
-                val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "file" }
-                val mediaId = UUID.randomUUID().toString()
-                val target = File(folder, "$mediaId-$safeName")
-                val digest = MessageDigest.getInstance("SHA-256")
-                val size = withContext(Dispatchers.IO) {
-                    resolver.openInputStream(uri)?.use { input ->
-                        target.outputStream().use { output ->
-                            val buffer = ByteArray(8192)
-                            var total = 0L
-                            while (true) {
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                digest.update(buffer, 0, count)
-                                output.write(buffer, 0, count)
-                                total += count
-                            }
-                            total
-                        }
-                    } ?: error("Could not open the selected file.")
-                }
-                database.fieldDao().saveMedia(
-                    MediaAssetEntity(
-                        id = mediaId,
-                        displayName = displayName,
-                        relativePath = "media/${target.name}",
-                        mimeType = mime,
-                        byteSize = size,
-                        sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-                    )
-                )
-                message = "Imported: $displayName"
+                val asset = importPickedMedia(context, uri)
+                importedPath = File(context.filesDir, asset.relativePath)
+                database.fieldDao().saveMedia(asset)
+                message = "Imported: ${asset.displayName}"
             } catch (error: Exception) {
+                importedPath?.delete()
                 message = "Import failed: ${error.message ?: "unknown error"}"
             }
         }
