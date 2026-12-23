@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +70,9 @@ import uk.co.harcom.fieldcompanion.data.BookmarkEntity
 import uk.co.harcom.fieldcompanion.data.EquipmentEntity
 import uk.co.harcom.fieldcompanion.data.FieldDatabase
 import uk.co.harcom.fieldcompanion.data.MediaAssetEntity
+import uk.co.harcom.fieldcompanion.data.TaskEntity
+import uk.co.harcom.fieldcompanion.data.MissionLogEntity
+import uk.co.harcom.fieldcompanion.data.ReadinessRecordEntity
 import uk.co.harcom.fieldcompanion.data.LegacyBackupBatch
 import uk.co.harcom.fieldcompanion.data.importLegacyBatch
 import uk.co.harcom.fieldcompanion.data.importPwaBackup
@@ -114,7 +120,8 @@ private enum class Destination(val label: String, val icon: ImageVector) {
     KIT("Kit", Icons.Default.Inventory2),
     TRIPS("Trips", Icons.Default.Map),
     NOTES("Notes", Icons.Default.NoteAlt),
-    MEDIA("Media", Icons.Default.PhotoLibrary)
+    MEDIA("Media", Icons.Default.PhotoLibrary),
+    RECORDS("Records", Icons.Default.CheckCircle)
 }
 
 @Composable
@@ -146,6 +153,7 @@ private fun CompanionApp(database: FieldDatabase) {
                 Destination.TRIPS -> TripsScreen(database)
                 Destination.NOTES -> NotesScreen(database)
                 Destination.MEDIA -> MediaLibraryScreen(database)
+                Destination.RECORDS -> RecordsScreen(database)
             }
         }
     }
@@ -205,6 +213,105 @@ private fun HomeScreen(database: FieldDatabase) {
             },
             dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("CANCEL") } }
         )
+    }
+}
+
+
+@Composable
+private fun RecordsScreen(database: FieldDatabase) {
+    val dao = database.fieldDao()
+    val tasks by dao.tasks().collectAsState(initial = emptyList())
+    val logs by dao.missionLogs().collectAsState(initial = emptyList())
+    val readiness by dao.readinessRecords().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var taskText by remember { mutableStateOf("") }
+    var logTitle by remember { mutableStateOf("") }
+    var logBody by remember { mutableStateOf("") }
+    var readinessTitle by remember { mutableStateOf("") }
+    var readinessStatus by remember { mutableStateOf("unknown") }
+    var readinessDetails by remember { mutableStateOf("") }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("FIELD RECORDS", color = HarcomOrange, style = MaterialTheme.typography.titleLarge)
+
+        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("TASKS & CHECKLISTS", color = HarcomOrange, style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(taskText, { taskText = it }, label = { Text("New task") }, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    if (taskText.isNotBlank()) scope.launch {
+                        dao.saveTask(TaskEntity(UUID.randomUUID().toString(), taskText.trim()))
+                        taskText = ""
+                    }
+                }) { Text("ADD TASK") }
+                if (tasks.isEmpty()) Text("No tasks recorded.", color = Color.LightGray)
+                tasks.forEach { task ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Checkbox(
+                            checked = task.isComplete,
+                            onCheckedChange = { checked ->
+                                scope.launch { dao.saveTask(task.copy(isComplete = checked, updatedAt = System.currentTimeMillis())) }
+                            }
+                        )
+                        Text(task.title, color = Color.White, modifier = Modifier.weight(1f).padding(top = 12.dp))
+                        Button(onClick = { scope.launch { dao.deleteTask(task.id) } }) { Text("DELETE") }
+                    }
+                }
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("MISSION LOG", color = HarcomOrange, style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(logTitle, { logTitle = it }, label = { Text("Entry title") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(logBody, { logBody = it }, label = { Text("What happened?") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                Button(onClick = {
+                    if (logTitle.isNotBlank() && logBody.isNotBlank()) scope.launch {
+                        dao.saveMissionLog(MissionLogEntity(UUID.randomUUID().toString(), logTitle.trim(), logBody.trim()))
+                        logTitle = ""; logBody = ""
+                    }
+                }) { Text("SAVE LOG ENTRY") }
+                if (logs.isEmpty()) Text("No mission log entries.", color = Color.LightGray)
+                logs.forEach { log ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(log.title, color = Color.White, modifier = Modifier.weight(1f))
+                            Button(onClick = { scope.launch { dao.deleteMissionLog(log.id) } }) { Text("DELETE") }
+                        }
+                        Text(log.body, color = Color.LightGray)
+                    }
+                }
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("READINESS CHECKS", color = HarcomOrange, style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(readinessTitle, { readinessTitle = it }, label = { Text("Check item") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(readinessStatus, { readinessStatus = it }, label = { Text("Status (e.g. ready / check / replace)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(readinessDetails, { readinessDetails = it }, label = { Text("Details") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                Button(onClick = {
+                    if (readinessTitle.isNotBlank()) scope.launch {
+                        dao.saveReadinessRecord(ReadinessRecordEntity(UUID.randomUUID().toString(), readinessTitle.trim(), readinessStatus.trim().ifBlank { "unknown" }, readinessDetails.trim()))
+                        readinessTitle = ""; readinessStatus = "unknown"; readinessDetails = ""
+                    }
+                }) { Text("SAVE READINESS CHECK") }
+                if (readiness.isEmpty()) Text("No readiness checks recorded.", color = Color.LightGray)
+                readiness.forEach { record ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(record.title, color = Color.White)
+                            Text(record.status, color = HarcomOrange)
+                            if (record.details.isNotBlank()) Text(record.details, color = Color.LightGray)
+                        }
+                        Button(onClick = { scope.launch { dao.deleteReadinessRecord(record.id) } }) { Text("DELETE") }
+                    }
+                }
+            }
+        }
     }
 }
 
