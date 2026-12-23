@@ -15,6 +15,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -116,6 +118,41 @@ internal suspend fun deletePrivateMedia(context: android.content.Context, asset:
         require(file.parentFile == mediaRoot) { "Invalid private media path." }
         if (file.exists()) check(file.isFile && file.delete()) { "Could not delete the private media file." }
     }
+
+internal fun decodePdfPreview(file: File): Bitmap? = runCatching {
+    ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+        PdfRenderer(descriptor).use { renderer ->
+            if (renderer.pageCount < 1) return@runCatching null
+            renderer.openPage(0).use { page ->
+                val scale = minOf(1f, 1200f / page.width, 1200f / page.height)
+                val width = (page.width * scale).toInt().coerceAtLeast(1)
+                val height = (page.height * scale).toInt().coerceAtLeast(1)
+                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                try {
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap
+                } catch (error: Exception) {
+                    bitmap.recycle()
+                    throw error
+                }
+            }
+        }
+    }
+}.getOrNull()
+
+internal fun readTextPreview(file: File, maxBytes: Int = 8192): String? = runCatching {
+    require(maxBytes in 1..65536)
+    file.inputStream().use { input ->
+        val bytes = ByteArray(maxBytes)
+        var offset = 0
+        while (offset < bytes.size) {
+            val count = input.read(bytes, offset, bytes.size - offset)
+            if (count < 0) break
+            offset += count
+        }
+        String(bytes, 0, offset, Charsets.UTF_8)
+    }
+}.getOrNull()
 
 private fun decodeMediaPreview(file: File): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -599,14 +636,31 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
         items(assets, key = { it.id }) { asset ->
             Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    if (asset.mimeType.startsWith("image/")) {
+                    if (asset.mimeType.startsWith("image/") || asset.mimeType == "application/pdf") {
                         val bitmap by produceState<Bitmap?>(initialValue = null, asset.id) {
-                            value = withContext(Dispatchers.IO) { decodeMediaPreview(File(context.filesDir, asset.relativePath)) }
+                            value = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val verified = verifyPrivateMedia(context, asset)
+                                    if (asset.mimeType == "application/pdf") decodePdfPreview(verified)
+                                    else decodeMediaPreview(verified)
+                                }.getOrNull()
+                            }
                         }
                         DisposableEffect(bitmap) {
                             onDispose { bitmap?.takeIf { !it.isRecycled }?.recycle() }
                         }
-                        bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = asset.displayName, modifier = Modifier.fillMaxWidth().height(180.dp)) }
+                        bitmap?.let {
+                            Image(bitmap = it.asImageBitmap(), contentDescription = "${asset.displayName} preview", modifier = Modifier.fillMaxWidth().height(if (asset.mimeType == "application/pdf") 240.dp else 180.dp))
+                        }
+                    } else if (asset.mimeType == "text/plain") {
+                        val preview by produceState<String?>(initialValue = null, asset.id) {
+                            preview = withContext(Dispatchers.IO) {
+                                runCatching { readTextPreview(verifyPrivateMedia(context, asset)) }.getOrNull()
+                            }
+                        }
+                        preview?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, color = Color.LightGray, maxLines = 8, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
