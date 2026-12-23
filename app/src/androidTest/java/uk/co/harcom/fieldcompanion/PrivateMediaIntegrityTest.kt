@@ -88,4 +88,17 @@ class PrivateMediaIntegrityTest {
         }
     }
 
+
+    @Test
+    fun textPreviewReadsOnlyTheConfiguredBound() {
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val file = File(context.cacheDir, "text-preview-${System.nanoTime()}.txt")
+        try {
+            file.writeText("A".repeat(12000))
+            assertEquals(1024, readTextPreview(file, 1024)?.length)
+        } finally {
+            file.delete()
+        }
+    }
+
 }
