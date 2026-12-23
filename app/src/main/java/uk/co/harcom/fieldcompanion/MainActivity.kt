@@ -372,6 +372,13 @@ private fun LibraryScreen(database: FieldDatabase) {
         Button(onClick = { selectedArticle = null }) { Text("BACK TO LIBRARY") }
         Text(article.optString("title"), color = HarcomOrange, style = MaterialTheme.typography.titleLarge)
         Text(article.optString("summary"), color = Color.LightGray)
+        article.optString("illustration").takeIf { it.isNotBlank() }?.let { illustration ->
+            Spacer(Modifier.height(10.dp))
+            FieldIllustration(
+                relativePath = illustration,
+                contentDescription = article.optString("illustrationAlt", article.optString("title"))
+            )
+        }
         val articleId = article.optString("id")
         val isSaved = articleId in savedIds
         Button(onClick = {
