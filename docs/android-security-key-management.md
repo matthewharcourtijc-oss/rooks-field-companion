@@ -17,7 +17,7 @@ Use SQLCipher for Android Community Edition with Room 2 integration for the curr
 
 Official integration reference: https://github.com/sqlcipher/sqlcipher-android
 
-The current alpha database is plain SQLite. Because this branch is not released and no real user records should be entered, the intended path is to enable encryption before the first distributable build. If any test installation contains records that must be preserved, implement and test a one-time plaintext-to-encrypted migration rather than silently replacing the file.
+The native source now opens the Room database through SQLCipher and obtains its key from the Keystore-wrapped key manager. However, no APK has been built and no Android runtime test has proved that the database is encrypted. Treat encryption as unverified until the instrumentation test, raw-file inspection, key-loss handling and recovery tests pass. Do not enter sensitive records into an unverified build. If any future test installation contains plaintext records that must be preserved, implement and test a one-time plaintext-to-encrypted migration rather than silently replacing the file.
 
 ## Key hierarchy
 
