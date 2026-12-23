@@ -44,7 +44,10 @@ internal fun parseLegacyBackup(raw: String): LegacyBackupBatch {
     require(logArray.length() <= MAX_LOGS) { "Backup contains too many mission logs." }
 
     val now = System.currentTimeMillis()
-    fun timestamp(value: Double, label: String): Long {
+    fun timestamp(item: JSONObject, key: String, label: String): Long {
+        val raw = item.opt(key)
+        require(raw is Number) { "Invalid timestamp in $label." }
+        val value = raw.toDouble()
         require(value.isFinite() && value > 0.0 && value <= now + MAX_FUTURE_MS) {
             "Invalid timestamp in $label."
         }
@@ -68,7 +71,7 @@ internal fun parseLegacyBackup(raw: String): LegacyBackupBatch {
         require(taskIds.add(id)) { "Duplicate task ID in backup." }
         val text = requiredString(item, "text", 5_000, "task")
         require(item.has("completed") && item.opt("completed") is Boolean) { "Invalid task completion state." }
-        val createdAt = timestamp(item.optDouble("createdAt", Double.NaN), "task")
+        val createdAt = timestamp(item, "createdAt", "task")
         tasks += TaskEntity("pwa-task:$id", text, item.getBoolean("completed"), createdAt)
     }
 
@@ -79,12 +82,14 @@ internal fun parseLegacyBackup(raw: String): LegacyBackupBatch {
         val id = requiredId(item, "note")
         require(noteIds.add(id)) { "Duplicate note ID in backup." }
         val body = requiredString(item, "text", 10_000, "note")
-        val title = if (item.has("title") && item.opt("title") is String) {
-            item.getString("title").take(500).ifBlank { "Imported field note" }
+        val title = if (item.has("title")) {
+            val value = item.opt("title")
+            require(value is String && value.length <= 500) { "Invalid note title." }
+            value.ifBlank { "Imported field note" }
         } else {
             "Imported field note"
         }
-        val createdAt = timestamp(item.optDouble("createdAt", Double.NaN), "note")
+        val createdAt = timestamp(item, "createdAt", "note")
         notes += NoteEntity("pwa-note:$id", title, body, createdAt)
     }
 
@@ -95,7 +100,7 @@ internal fun parseLegacyBackup(raw: String): LegacyBackupBatch {
         val id = requiredId(item, "mission log")
         require(logIds.add(id)) { "Duplicate mission log ID in backup." }
         val body = requiredString(item, "text", 5_000, "mission log")
-        val createdAt = timestamp(item.optDouble("timestamp", Double.NaN), "mission log")
+        val createdAt = timestamp(item, "timestamp", "mission log")
         logs += MissionLogEntity("pwa-log:$id", "Imported field log", body, createdAt)
     }
 
