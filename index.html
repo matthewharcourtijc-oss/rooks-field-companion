@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-product="HARCOM Field Companion" data-owner="HARCOM Industries" data-release="0.9.9">
+<html lang="en" data-product="HARCOM Field Companion" data-owner="HARCOM Industries" data-release="0.9.10">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -144,6 +144,60 @@ a:hover{color:#fff}
 
 .manual-link{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:14px 16px;border:1px solid #b4d9e6;border-radius:9px;background:linear-gradient(145deg,#c9e2eb,#8eafbd);color:#14212a;text-decoration:none;font-size:11px;font-weight:900;letter-spacing:.1em;box-shadow:inset 0 1px #fff9,0 3px 9px #0003}.manual-link:hover{color:#14212a;filter:brightness(1.08)}.manual-link:focus-visible{outline:3px solid #f08a36;outline-offset:3px}
  .privacy-strip{margin:10px 0 14px;padding:10px 13px;border:1px solid #8a713d;border-left:3px solid #f08a36;border-radius:8px;background:#29271f;color:#ffe6b7;font-size:11px;line-height:1.5}.privacy-strip strong{display:block;margin-bottom:3px;color:#ffb36e;font:900 9px ui-monospace,monospace;letter-spacing:.14em}
+
+/* Offline Knowledge Library and Field Readiness panels */
+.knowledge-panel{display:grid;gap:14px}
+.knowledge-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.knowledge-toolbar input{flex:1 1 220px;min-width:0}
+.knowledge-status,.knowledge-update-note{font-size:12px;line-height:1.5;color:var(--muted,#667)}
+.knowledge-status[data-state="success"]{color:var(--moss,#557a4b);font-weight:800}
+.knowledge-status[data-state="warning"]{color:#9a5a24}
+.knowledge-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.knowledge-category,.knowledge-result{display:grid;gap:5px;text-align:left;white-space:normal;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:inherit}
+.knowledge-category span,.knowledge-result-summary{font-size:12px;line-height:1.45;color:var(--muted,#667)}
+.knowledge-results{display:grid;gap:8px}
+.knowledge-result-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.knowledge-risk{font-size:9px;font-weight:900;letter-spacing:.08em;padding:3px 6px;border-radius:5px;background:#e8e5d9}
+.risk-high{background:#f2d8d1;color:#782d1f}.risk-caution{background:#f4e8c9;color:#74521c}
+.knowledge-article{display:grid;gap:12px}
+.knowledge-article-meta{font-size:10px;letter-spacing:.08em;color:var(--muted,#667);font-weight:800}
+.knowledge-article-body,.knowledge-article-summary{line-height:1.65}
+.knowledge-article-section{border-top:1px solid var(--line);padding-top:10px}
+.knowledge-article-section h3,.knowledge-stop h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em}
+.knowledge-article-section li{margin:7px 0;line-height:1.5}
+.knowledge-stop{padding:12px;border-left:4px solid #d86c32;background:#fff0df;border-radius:7px;color:#392719}
+.knowledge-illustration img{display:block;width:100%;max-height:260px;object-fit:contain}
+.knowledge-actions{display:flex;flex-wrap:wrap;gap:8px}
+.knowledge-actions button{min-height:40px}
+.readiness-intro,.readiness-status,.readiness-progress{font-size:12px;line-height:1.55}
+.readiness-status{color:var(--moss);font-weight:700}
+.readiness-progress{font-weight:900;font-size:14px}
+.readiness-groups{display:grid;gap:10px}
+.readiness-group{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:13px}
+.readiness-group h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.readiness-check{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;font-size:12px;line-height:1.45;border-top:1px solid var(--line);cursor:pointer}
+.readiness-check input{width:19px;height:19px;flex:0 0 19px;accent-color:var(--rust);margin-top:1px}
+.readiness-custom-row{display:flex;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 9px;margin:6px 0}
+.readiness-custom-row .readiness-check{flex:1}
+.readiness-custom-row button{flex:0 0 auto}
+.records-status,.records-summary,.records-help,.records-empty{font-size:12px;line-height:1.55;color:var(--muted,#667)}
+.records-status[data-state="success"]{color:var(--moss,#557a4b);font-weight:800}
+.records-status[data-state="warning"]{color:#9a5a24}
+.records-card{display:grid;gap:9px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.records-card h3{font-size:13px;margin:0}
+.records-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.records-form input,.records-form textarea,.records-form select{min-width:0;width:100%;font:inherit;font-size:16px;padding:11px;border:1px solid var(--line);border-radius:8px;background:#121a21;color:#f2f7f9}
+.records-form textarea{grid-column:1/-1;min-height:76px}
+.records-form button{grid-column:1/-1;min-height:42px}
+.records-list{display:grid;gap:8px}
+.records-item{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#172129}
+.records-item p{margin:0;font-size:12px;line-height:1.5;color:#aebdc6}
+.records-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.records-tag{font-size:9px;font-weight:900;letter-spacing:.06em;padding:4px 6px;border-radius:5px;background:#344956;color:#d8f2fb}
+.records-actions{display:flex;flex-wrap:wrap;gap:8px}
+.records-actions button{min-height:40px}
+@media(max-width:480px){.records-form{grid-template-columns:1fr}.records-form textarea,.records-form button{grid-column:1}}
+
 </style>
 <meta name="theme-color" content="#101820">
 <link rel="manifest" href="./manifest.json">
@@ -363,13 +417,16 @@ button,.manual-link{border-radius:6px}
   <div class="install-state" id="installState" role="status" aria-live="polite"></div>
   <div class="install-help" id="installSteps" hidden><strong>Install or update on your Samsung:</strong><ol><li>Tap <strong>OPEN CHROME BROWSER</strong>. Chrome opens on a separate page so Android does not send the Companion straight back into its installed full-screen window.</li><li>In Chrome, tap the address bar and paste <strong>https://matthewharcourtijc-oss.github.io/rooks-field-companion/</strong>.</li><li>If the app is not already installed, use Chrome’s ⋮ menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. If it is already installed, that menu option may not appear — that is expected.</li><li>Open Field Companion online and wait for “offline cache ready”.</li><li>Test it in Airplane mode before relying on it in the field.</li></ol></div>
  </div>
- <div class="install-actions"><button type="button" id="installAppBtn">INSTALL APP</button><a class="install-secondary install-chrome-link" id="openChromeBtn" href="intent://www.google.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fwww.google.com%2F;end">OPEN CHROME BROWSER</a><button type="button" class="install-secondary" id="installStepsBtn" aria-controls="installSteps" aria-expanded="false">HOW TO INSTALL</button></div>
+ <div class="install-actions"><button type="button" id="installAppBtn" hidden disabled>INSTALL APP</button><a class="install-secondary install-chrome-link" id="openChromeBtn" href="intent://www.google.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fwww.google.com%2F;end">OPEN CHROME BROWSER</a><button type="button" class="install-secondary" id="installStepsBtn" aria-controls="installSteps" aria-expanded="false">HOW TO INSTALL</button></div>
 </section>
 <section class="field-loop" aria-label="Field response cycle"><div class="loop-heading"><span>HARCOM / FIELD METHOD</span><b>THE RESPONSE LOOP</b></div><div class="loop-steps"><div><i>01</i><b>PREPARE</b><small>Know your kit</small></div><span class="loop-arrow">›</span><div><i>02</i><b>RESPOND</b><small>Act on priorities</small></div><span class="loop-arrow">›</span><div><i>03</i><b>STABILISE</b><small>Protect life</small></div><span class="loop-arrow">›</span><div><i>04</i><b>REASSESS</b><small>Adapt and move</small></div></div></section>
   <div class="tabs" role="group" aria-label="Companion sections">
     <button type="button" class="tab active" data-tab="tasks" aria-controls="tasks" aria-pressed="true">Tasks</button>
     <button type="button" class="tab" data-tab="notes" aria-controls="notes" aria-pressed="false">Notes</button>
     <button type="button" class="tab" data-tab="log" aria-controls="log" aria-pressed="false">Log</button>
+    <button type="button" class="tab" data-tab="readiness" aria-controls="readiness" aria-pressed="false">Readiness</button>
+    <button type="button" class="tab" data-tab="fieldRecordsPanel" aria-controls="fieldRecordsPanel" aria-pressed="false">Kit & Trips</button>
+    <button type="button" class="tab" data-tab="library" aria-controls="library" aria-pressed="false">Library</button>
     <button type="button" class="tab" data-tab="guide" aria-controls="guide" aria-pressed="false">Field Manual</button>
     <button type="button" class="tab" data-tab="backup" aria-controls="backup" aria-pressed="false">Backup</button>
   </div>
@@ -382,6 +439,43 @@ button,.manual-link{border-radius:6px}
   </div>
   <div id="log" class="panel">
     <div class="card"><h2>Mission Log — running record in order</h2><div class="row"><input id="logInput" type="text" placeholder="Log event e.g. 02:15 Fox tracks at edge"><button id="addLog">Log</button></div><div id="logList" class="list"></div></div>
+  </div>
+
+  <div id="readiness" class="panel">
+    <div class="card">
+      <h2>Field Readiness Planner</h2>
+      <p class="readiness-intro">A practical pre-departure and field checklist. Your checks stay on this device in a separate store; they do not mix with Tasks, Notes or Mission Log.</p>
+      <div id="fieldReadiness"></div>
+    </div>
+  </div>
+  <div id="fieldRecordsPanel" class="panel"><div class="card"><h2>Field Records</h2><p class="readiness-intro">Your own equipment inventory and trip plans, stored in a separate local database. No account or network connection required.</p><div id="fieldRecords" class="field-records" aria-live="polite"></div></div></div>
+  <div id="library" class="panel">
+    <div class="card knowledge-panel">
+      <h2>Offline Knowledge Library</h2>
+      <p>Browse and search the locally stored UK field reference. Once installed, the library is available without an internet connection.</p>
+      <div id="knowledgeStatus" class="knowledge-status" role="status" aria-live="polite">Preparing the offline library…</div>
+      <div class="knowledge-toolbar">
+        <input id="knowledgeSearch" type="search" autocomplete="off" placeholder="Search first aid, water, weather, navigation…">
+        <button type="button" id="knowledgeClearSearch" class="secondary">CLEAR SEARCH</button>
+      </div>
+      <div class="knowledge-toolbar">
+        <strong id="knowledgeCategoryLabel">All topics</strong>
+        <button type="button" id="knowledgeClearCategory" class="secondary">ALL CATEGORIES</button>
+      </div>
+      <div id="knowledgeBrowse">
+        <div id="knowledgeCategories" class="knowledge-categories" aria-label="Knowledge categories"></div>
+        <div id="knowledgeResults" class="knowledge-results" aria-live="polite"></div>
+      </div>
+      <div id="knowledgeArticle" class="knowledge-article" hidden>
+        <div class="knowledge-actions"><button type="button" id="knowledgeBack" class="secondary">BACK TO LIBRARY</button></div>
+        <div id="knowledgeArticleContent"></div>
+      </div>
+      <div class="knowledge-actions">
+        <button type="button" id="knowledgeCheckUpdates" disabled>CHECK FOR UPDATES</button>
+        <button type="button" class="secondary" data-knowledge-article="suspected-poisoning">POISONING QUICK REFERENCE</button>
+      </div>
+      <p id="knowledgeUpdateNote" class="knowledge-update-note">Secure content updates are not configured. The bundled library remains available offline.</p>
+    </div>
   </div>
 
   <div id="guide" class="panel guide">
@@ -1880,9 +1974,16 @@ document.getElementById('runTxTests').onclick=async()=>{
  panel.hidden=false;
  function showInstalled(){installBtn.disabled=true;installBtn.textContent='APP INSTALLED';stepsBtn.hidden=true;state.textContent='Installed on this device — launch it from your home screen.';steps.hidden=true;}
  if(isStandalone()){showInstalled();return;}
- window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installBtn.disabled=false;installBtn.textContent='INSTALL APP';state.textContent='Ready to install on this Android device.';});
+ const nativeInstall=typeof navigator.install==='function';
+ if(nativeInstall){installBtn.hidden=false;installBtn.disabled=false;installBtn.textContent='INSTALL APP';state.textContent='Ready to install on this Android device.';}
+ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installBtn.hidden=false;installBtn.disabled=false;installBtn.textContent='INSTALL APP';state.textContent='Ready to install on this Android device.';});
  window.addEventListener('appinstalled',()=>{installPrompt=null;showInstalled();});
  installBtn.addEventListener('click',async()=>{
+   if(nativeInstall){
+     try{await navigator.install();installBtn.hidden=true;state.textContent='Installation completed or an existing app was opened.';}
+     catch(error){state.textContent='Installation was not completed. Use HOW TO INSTALL for Chrome menu steps.';}
+     return;
+   }
    if(installPrompt){
      const prompt=installPrompt;installPrompt=null;
      try{await prompt.prompt();const choice=await prompt.userChoice;state.textContent=choice&&choice.outcome==='accepted'?'Installation accepted. Follow the Android confirmation if it appears.':'Installation was not completed. Use HOW TO INSTALL instead.';}
@@ -1954,5 +2055,13 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
  const sections=[...document.querySelectorAll('#guide .manual-content section[id]')],byId=new Map(sections.map(section=>[section.id,section]));
  for(const [id,targets] of Object.entries(paths)){const section=byId.get(id);if(!section)continue;const box=document.createElement('aside');box.className='related-field-links';const heading=document.createElement('h3');heading.textContent='RELATED FIELD SKILLS';box.appendChild(heading);const note=document.createElement('p');note.textContent='Follow these links to supporting procedures, equipment and next actions.';box.appendChild(note);const nav=document.createElement('nav');nav.setAttribute('aria-label','Related field topics');for(const target of targets){const dest=byId.get(target);if(!dest)continue;const h=dest.querySelector('h2'),link=document.createElement('a');link.href='#'+target;link.textContent=h?h.textContent.replace(/^\d+\s*\/\s*/,''):target;link.addEventListener('click',event=>{event.preventDefault();const tab=document.querySelector('.tab[data-tab="guide"]');if(tab)tab.click();dest.hidden=false;dest.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+target);});nav.appendChild(link);}box.appendChild(nav);section.appendChild(box);}
 })();
-</script></body>
+</script>
+<script src="./knowledge/crypto.js"></script>
+<script src="./knowledge/engine.js"></script>
+<script src="./knowledge/updater.js"></script>
+<script src="./knowledge/ui.js"></script>
+<script src="./field-readiness.js"></script>
+<script src="./field-records.js"></script>
+<script src="./field-records-ui.js"></script>
+</body>
 </html>

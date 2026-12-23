@@ -1,24 +1,19 @@
-# Suspended pending CI provider review. Retained for a later controlled reactivation.
+# Release workflow deliberately disabled. Re-enable only after explicit approval,
+# a separately budgeted test plan, and verified deployment credentials.
 name: Validate and deploy Field Companion
 
-on:
-  workflow_call:
+on: []
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
 
 jobs:
   validate:
-    name: Validate offline app
+    name: Validate offline app (manual local execution only)
+    if: false
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out source
         uses: actions/checkout@v4
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -26,24 +21,3 @@ jobs:
           node-version: 20
       - name: Validate app shell, links, manifest and JavaScript
         run: node tests/validate.mjs
-
-  deploy:
-    name: Deploy GitHub Pages
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    needs: validate
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Pages
-        uses: actions/configure-pages@v5
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: '.'
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
