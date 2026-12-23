@@ -36,7 +36,12 @@ assert.doesNotMatch(nightlyWorkflow, /^\s*(push|pull_request|workflow_dispatch|w
 
 assert.ok(html.includes("Field Companion | HARCOM Industries"), "app title/brand mismatch");
 assert.match(html, /data-release="0\.9\.10"/, "HTML release metadata must match the v0.9.10 app release");
-assert.match(worker, /harcom-field-companion-v0.9.22/, "service-worker cache revision must be v0.9.22");
+assert.match(worker, /harcom-field-companion-v0.9.23/, "service-worker cache revision must be v0.9.23");
+assert.ok(html.includes('id="fieldRecords"'), "field records mount point missing");
+assert.ok(html.includes('data-tab="fieldRecordsPanel"'), "field records tab missing");
+assert.ok(html.includes('src="./field-records.js"'), "field records database module missing");
+assert.ok(html.includes('src="./field-records-ui.js"'), "field records interface module missing");
+assert.ok(worker.includes('"./field-records.js"') && worker.includes('"./field-records-ui.js"'), "field records modules must be precached");
 assert.ok(readme.includes("v0.9.5 — HARCOM Ownership & Provenance"), "README ownership history missing");
 assert.ok(readme.includes("v0.9.9 — Dangerous fungi & berries guide"), "README dangerous-species release note missing");
 assert.ok(html.includes('id="toxic-plants"'), "dangerous fungi and berries section missing");
