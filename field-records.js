@@ -25,9 +25,10 @@
         if(!db.objectStoreNames.contains(STORES.bookmarks)){const s=db.createObjectStore(STORES.bookmarks,{keyPath:"articleId"});s.createIndex("bySaved","savedAt");}
         if(!db.objectStoreNames.contains(STORES.meta))db.createObjectStore(STORES.meta,{keyPath:"key"});
       };
-      req.onblocked=()=>reject(Object.assign(new Error("Close other Companion tabs to finish the records database upgrade."),{code:"BLOCKED"}));
+      let blocked=false;
+      req.onblocked=()=>{blocked=true;reject(Object.assign(new Error("Close other Companion tabs to finish the records database upgrade."),{code:"BLOCKED"}));};
       req.onerror=()=>reject(req.error||new Error("Could not open field records database."));
-      req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db);};
+      req.onsuccess=()=>{const db=req.result;if(blocked){db.close();return;}db.onversionchange=()=>db.close();resolve(db);};
     });
   }
   async function withDb(fn){const db=await open();try{return await fn(db);}finally{db.close();}}
@@ -56,8 +57,12 @@
     return withDb(async db=>{const tx=transaction(db,STORES.bookmarks,"readwrite"),finished=done(tx),s=tx.objectStore(STORES.bookmarks),req=s.get(articleId);let saved=false;req.onsuccess=()=>{saved=!req.result;if(saved)s.put({articleId,title,savedAt:new Date().toISOString()});else s.delete(articleId);};await finished;return saved;});
   }
   async function exportAll(){
-    const data={format:"harcom-field-records",schemaVersion:1,exportedAt:new Date().toISOString(),equipment:await list(STORES.equipment),trips:await list(STORES.trips),bookmarks:await list(STORES.bookmarks)};
-    return data;
+    return withDb(async db=>{const names=[STORES.equipment,STORES.trips,STORES.bookmarks],tx=transaction(db,names,"readonly"),finished=done(tx);
+      const [equipment,trips,bookmarks]=await Promise.all(names.map(name=>request(tx.objectStore(name).getAll())));
+      await finished;
+      const sort=(rows,key)=>rows.sort((a,b)=>(b.updatedAt||b[key]||"").localeCompare(a.updatedAt||a[key]||""));
+      return {format:"harcom-field-records",schemaVersion:1,exportedAt:new Date().toISOString(),equipment:sort(equipment,"createdAt"),trips:sort(trips,"startDate"),bookmarks:sort(bookmarks,"savedAt")};
+    });
   }
   function validateBackup(input){
     if(!input||input.format!=="harcom-field-records"||input.schemaVersion!==1)error("INVALID_BACKUP","Unsupported field records backup.");
