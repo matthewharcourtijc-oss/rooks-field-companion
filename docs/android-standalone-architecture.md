@@ -1,6 +1,6 @@
 # Android standalone application — architecture decision
 
-**Status:** Approved direction; implementation not yet complete.  
+**Status:** Native Android project foundation committed; build, security and device acceptance pending.  
 **Target:** Android OS only. First acceptance device: Samsung Galaxy S22.  
 **Distribution:** Signed APK for direct installation initially; Play distribution is a separate future decision.
 
@@ -84,4 +84,4 @@ The draft branch's Field Records IndexedDB store is an interim source format, no
 
 ## Current status
 
-This file records the approved architecture only. No native Android project, APK, database migration or device acceptance is claimed complete. The existing web candidate remains separate and must not be merged or deployed as the finished Android application.
+The native Android project foundation now exists under `app/`, including a Room database, initial Compose screens, a searchable bundled article library and private media import. No successful Gradle build, APK, production encryption, database migration or device acceptance is claimed complete. The existing web candidate remains separate and must not be merged or deployed as the finished Android application.
