@@ -180,6 +180,23 @@ a:hover{color:#fff}
 .readiness-custom-row{display:flex;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 9px;margin:6px 0}
 .readiness-custom-row .readiness-check{flex:1}
 .readiness-custom-row button{flex:0 0 auto}
+.records-status,.records-summary,.records-help,.records-empty{font-size:12px;line-height:1.55;color:var(--muted,#667)}
+.records-status[data-state="success"]{color:var(--moss,#557a4b);font-weight:800}
+.records-status[data-state="warning"]{color:#9a5a24}
+.records-card{display:grid;gap:9px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.records-card h3{font-size:13px;margin:0}
+.records-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.records-form input,.records-form textarea,.records-form select{min-width:0;width:100%;font:inherit;font-size:16px;padding:11px;border:1px solid var(--line);border-radius:8px;background:#121a21;color:#f2f7f9}
+.records-form textarea{grid-column:1/-1;min-height:76px}
+.records-form button{grid-column:1/-1;min-height:42px}
+.records-list{display:grid;gap:8px}
+.records-item{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#172129}
+.records-item p{margin:0;font-size:12px;line-height:1.5;color:#aebdc6}
+.records-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.records-tag{font-size:9px;font-weight:900;letter-spacing:.06em;padding:4px 6px;border-radius:5px;background:#344956;color:#d8f2fb}
+.records-actions{display:flex;flex-wrap:wrap;gap:8px}
+.records-actions button{min-height:40px}
+@media(max-width:480px){.records-form{grid-template-columns:1fr}.records-form textarea,.records-form button{grid-column:1}}
 
 </style>
 <meta name="theme-color" content="#101820">
@@ -408,6 +425,7 @@ button,.manual-link{border-radius:6px}
     <button type="button" class="tab" data-tab="notes" aria-controls="notes" aria-pressed="false">Notes</button>
     <button type="button" class="tab" data-tab="log" aria-controls="log" aria-pressed="false">Log</button>
     <button type="button" class="tab" data-tab="readiness" aria-controls="readiness" aria-pressed="false">Readiness</button>
+    <button type="button" class="tab" data-tab="fieldRecordsPanel" aria-controls="fieldRecordsPanel" aria-pressed="false">Kit & Trips</button>
     <button type="button" class="tab" data-tab="library" aria-controls="library" aria-pressed="false">Library</button>
     <button type="button" class="tab" data-tab="guide" aria-controls="guide" aria-pressed="false">Field Manual</button>
     <button type="button" class="tab" data-tab="backup" aria-controls="backup" aria-pressed="false">Backup</button>
@@ -430,6 +448,7 @@ button,.manual-link{border-radius:6px}
       <div id="fieldReadiness"></div>
     </div>
   </div>
+  <div id="fieldRecordsPanel" class="panel"><div class="card"><h2>Field Records</h2><p class="readiness-intro">Your own equipment inventory and trip plans, stored in a separate local database. No account or network connection required.</p><div id="fieldRecords" class="field-records" aria-live="polite"></div></div></div>
   <div id="library" class="panel">
     <div class="card knowledge-panel">
       <h2>Offline Knowledge Library</h2>
@@ -2042,5 +2061,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
 <script src="./knowledge/updater.js"></script>
 <script src="./knowledge/ui.js"></script>
 <script src="./field-readiness.js"></script>
+<script src="./field-records.js"></script>
+<script src="./field-records-ui.js"></script>
 </body>
 </html>
