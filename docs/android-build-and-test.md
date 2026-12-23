@@ -13,7 +13,7 @@ The standalone Android project is on branch `native/android-app` and is proposed
 - A random 256-bit database key is wrapped with AES-GCM using a non-exportable Android Keystore key; the wrapped key is stored in `noBackupFilesDir`.
 - Android Auto Backup is disabled so an unencrypted database cannot be restored without its protected key.
 - Explicit Room 1-to-2 migration adding readiness records.
-- Initial Equipment, Trips and Notes CRUD screens; Library supports saved-article bookmarks and a saved-only filter.
+- Native Equipment, Trips and Notes screens; Records screen for task checklists, mission logs and readiness checks; Library supports saved-article bookmarks and a saved-only filter.
 - PWA standard-JSON backup importer for existing tasks, notes and mission logs. It validates file size, record counts, IDs, text and timestamps before showing a confirmation dialog; imports are transactional and matching imported IDs are skipped rather than overwritten.
 - Searchable offline library using 48 UK-first articles, 18 categories and 48 source records bundled into Android assets; users can save/remove bookmarks and filter to saved articles.
 - Seven original SVG field illustrations copied into APK assets; inline rendering remains pending.
@@ -43,7 +43,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## Verification status
 
-- **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, SQLCipher Room integration, Keystore-wrapped database key manager, Android instrumentation tests for key stability/encrypted Room reads-writes and offline library integrity, Compose screens, saved-article bookmarks, bundled offline library and illustrations, bounded atomic media import, orphan reconciliation and downsampled previews.
+- **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, SQLCipher Room integration, Keystore-wrapped database key manager, instrumentation tests for isolated encrypted Room access and PWA import validation, Compose screens for equipment/trips/notes/tasks/mission logs/readiness, saved-article bookmarks, bundled offline library and illustrations, bounded atomic media import, orphan reconciliation and downsampled previews.
 - **Static checks only:** bundled JSON was parsed previously (48 articles, 18 categories, 48 source records); the malformed escaped import separators in the initial activity source have been repaired.
 - **Not yet verified:** Gradle sync, Kotlin compilation, Room KAPT code generation, schema JSON generation, execution of instrumentation tests, APK assembly, emulator tests and physical Samsung Galaxy S22 installation.
 - **Implemented but not yet verified:** SQLCipher database encryption and Keystore-wrapped key management.
