@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
@@ -178,11 +179,21 @@ abstract class FieldDatabase : RoomDatabase() {
         }
 
         fun get(context: Context): FieldDatabase = INSTANCE ?: synchronized(this) {
-            INSTANCE ?: Room.databaseBuilder(
-                context.applicationContext,
-                FieldDatabase::class.java,
-                "harcom-field-companion.db"
-            ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+            INSTANCE ?: run {
+                val appContext = context.applicationContext
+                System.loadLibrary("sqlcipher")
+                val databaseKey = DatabaseKeyStore.loadOrCreate(appContext)
+                val cipherFactory = SupportOpenHelperFactory(databaseKey)
+                Room.databaseBuilder(
+                    appContext,
+                    FieldDatabase::class.java,
+                    "harcom-field-companion.db"
+                )
+                    .openHelperFactory(cipherFactory)
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { INSTANCE = it }
+            }
         }
     }
 }
