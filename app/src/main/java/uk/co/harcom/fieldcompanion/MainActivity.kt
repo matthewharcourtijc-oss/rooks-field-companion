@@ -684,8 +684,13 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
                             }) { Text("OPEN") }
                             TextButton(onClick = {
                                 scope.launch {
-                                    deletePrivateMedia(context, asset)
-                                    database.fieldDao().deleteMedia(asset.id)
+                                    try {
+                                        deletePrivateMedia(context, asset)
+                                        database.fieldDao().deleteMedia(asset.id)
+                                        message = "Deleted: ${asset.displayName}"
+                                    } catch (error: Exception) {
+                                        message = "Delete failed safely: ${error.message ?: "unknown error"}"
+                                    }
                                 }
                             }) { Text("DELETE") }
                         }
