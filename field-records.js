@@ -14,6 +14,7 @@
   function id(){return root.crypto&&root.crypto.randomUUID?root.crypto.randomUUID():"fr-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);}
   function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("Database request failed."));});}
   function done(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||new Error("Database transaction aborted."));tx.onerror=()=>reject(tx.error||new Error("Database transaction failed."));});}
+  function transaction(db,stores,mode){if(mode==="readwrite"){try{return db.transaction(stores,mode,{durability:"strict"});}catch(_){return db.transaction(stores,mode);}}return db.transaction(stores,mode);}
   function open(){
     if(!root.indexedDB)return Promise.reject(Object.assign(new Error("IndexedDB is unavailable in this browser."),{code:"UNSUPPORTED"}));
     return new Promise((resolve,reject)=>{
@@ -47,12 +48,12 @@
     return {id:input.id?clean(input.id,100,"ID"):id(),title:clean(input.title,LIMITS.title,"Trip title"),location:clean(input.location||"",160,"Location",false),startDate,endDate,route:clean(input.route||"",LIMITS.text,"Route",false),checkIn:clean(input.checkIn||"",160,"Check-in plan",false),notes:clean(input.notes||"",LIMITS.text,"Notes",false),createdAt:input.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
   }
   async function list(store){if(!Object.values(STORES).includes(store)||store==="meta")error("INVALID_STORE","Unknown records collection.");return withDb(async db=>{const tx=db.transaction(store,"readonly"),finished=done(tx),rows=await request(tx.objectStore(store).getAll());await finished;return rows.sort((a,b)=>(b.updatedAt||b.savedAt||"").localeCompare(a.updatedAt||a.savedAt||""));});}
-  async function saveEquipment(input){const row=validateEquipment(input);return withDb(async db=>{const tx=db.transaction(STORES.equipment,"readwrite",{durability:"strict"});tx.objectStore(STORES.equipment).put(row);await done(tx);return row;});}
-  async function saveTrip(input){const row=validateTrip(input);return withDb(async db=>{const tx=db.transaction(STORES.trips,"readwrite",{durability:"strict"});tx.objectStore(STORES.trips).put(row);await done(tx);return row;});}
-  async function remove(store,key){if(![STORES.equipment,STORES.trips,STORES.bookmarks].includes(store))error("INVALID_STORE","Unknown records collection.");return withDb(async db=>{const tx=db.transaction(store,"readwrite",{durability:"strict"});tx.objectStore(store).delete(key);await done(tx);return true;});}
+  async function saveEquipment(input){const row=validateEquipment(input);return withDb(async db=>{const tx=transaction(db,STORES.equipment,"readwrite");tx.objectStore(STORES.equipment).put(row);await done(tx);return row;});}
+  async function saveTrip(input){const row=validateTrip(input);return withDb(async db=>{const tx=transaction(db,STORES.trips,"readwrite");tx.objectStore(STORES.trips).put(row);await done(tx);return row;});}
+  async function remove(store,key){if(![STORES.equipment,STORES.trips,STORES.bookmarks].includes(store))error("INVALID_STORE","Unknown records collection.");return withDb(async db=>{const tx=transaction(db,store,"readwrite");tx.objectStore(store).delete(key);await done(tx);return true;});}
   async function toggleBookmark(articleId,title){
     articleId=clean(articleId,120,"Article ID");title=clean(title,LIMITS.title,"Article title");
-    return withDb(async db=>{const tx=db.transaction(STORES.bookmarks,"readwrite",{durability:"strict"}),finished=done(tx),s=tx.objectStore(STORES.bookmarks),req=s.get(articleId);let saved=false;req.onsuccess=()=>{saved=!req.result;if(saved)s.put({articleId,title,savedAt:new Date().toISOString()});else s.delete(articleId);};await finished;return saved;});
+    return withDb(async db=>{const tx=transaction(db,STORES.bookmarks,"readwrite"),finished=done(tx),s=tx.objectStore(STORES.bookmarks),req=s.get(articleId);let saved=false;req.onsuccess=()=>{saved=!req.result;if(saved)s.put({articleId,title,savedAt:new Date().toISOString()});else s.delete(articleId);};await finished;return saved;});
   }
   async function exportAll(){
     const data={format:"harcom-field-records",schemaVersion:1,exportedAt:new Date().toISOString(),equipment:await list(STORES.equipment),trips:await list(STORES.trips),bookmarks:await list(STORES.bookmarks)};
@@ -69,7 +70,7 @@
   }
   async function importAll(input){
     const data=validateBackup(input);
-    return withDb(async db=>{const stores=Object.values(STORES),tx=db.transaction(stores,"readwrite",{durability:"strict"}),p=done(tx);
+    return withDb(async db=>{const stores=Object.values(STORES),tx=transaction(db,stores,"readwrite"),p=done(tx);
       for(const name of [STORES.equipment,STORES.trips,STORES.bookmarks])tx.objectStore(name).clear();
       data.equipment.forEach(x=>tx.objectStore(STORES.equipment).put(x));
       data.trips.forEach(x=>tx.objectStore(STORES.trips).put(x));
