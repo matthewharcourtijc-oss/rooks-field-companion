@@ -60,6 +60,6 @@ class DatabaseEncryptionTest {
         file.inputStream().use { input ->
             if (input.read(header) != header.size) return false
         }
-        return header.contentEquals("SQLite format 3\\u0000".toByteArray(Charsets.US_ASCII))
+        return header.contentEquals(byteArrayOf(83, 81, 76, 105, 116, 101, 32, 102, 111, 114, 109, 97, 116, 32, 51, 0))
     }
 }
