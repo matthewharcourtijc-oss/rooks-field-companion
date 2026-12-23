@@ -26,7 +26,7 @@ The standalone Android project is on branch `native/android-app` and is proposed
 
 Open the repository root in Android Studio, check out `native/android-app`, and allow Gradle sync to complete.
 
-The project currently has no checked-in Gradle wrapper scripts or wrapper JAR. Use Android Studio's compatible Gradle integration or generate and verify a wrapper before using:
+The project currently has no checked-in Gradle wrapper scripts or wrapper JAR. The build is pinned to Android Gradle Plugin 8.11.1 with Kotlin Gradle Plugin 2.2.21; Kotlin's published compatibility table lists AGP 8.11.1 as the upper fully supported AGP for Kotlin 2.2.21. Use Gradle 8.13 (the minimum for AGP 8.11.x) and JDK 17. Android Studio's Gradle JDK must also be set to JDK 17 or newer. Generate and verify the standard Gradle wrapper before relying on command-line builds:
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -38,7 +38,7 @@ Expected APK output after a successful build:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-**No APK has yet been built.** The current development environment has not provided a verified Android SDK/Gradle build, so compilation and Room code generation remain unverified.
+**No APK has yet been built.** The current development environment has not provided a verified Android SDK/Gradle build, so compilation and Room code generation remain unverified. The toolchain pin is a compatibility correction based on the published Kotlin/Android/Gradle compatibility tables; it is not a substitute for a real build.
 
 ## Verification status
 
