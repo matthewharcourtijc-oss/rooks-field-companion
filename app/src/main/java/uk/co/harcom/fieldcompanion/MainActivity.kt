@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NoteAlt
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -127,11 +128,15 @@ private enum class Destination(val label: String, val icon: ImageVector) {
 @Composable
 private fun CompanionApp(database: FieldDatabase) {
     var selected by remember { mutableStateOf(Destination.HOME) }
+    var showMore by remember { mutableStateOf(false) }
+    val primaryDestinations = listOf(
+        Destination.HOME, Destination.LIBRARY, Destination.KIT, Destination.RECORDS
+    )
     Scaffold(
         containerColor = Graphite,
         bottomBar = {
             NavigationBar(containerColor = Panel) {
-                Destination.entries.forEach { destination ->
+                primaryDestinations.forEach { destination ->
                     NavigationBarItem(
                         selected = selected == destination,
                         onClick = { selected = destination },
@@ -139,9 +144,34 @@ private fun CompanionApp(database: FieldDatabase) {
                         label = { Text(destination.label) }
                     )
                 }
+                NavigationBarItem(
+                    selected = selected in listOf(Destination.TRIPS, Destination.NOTES, Destination.MEDIA),
+                    onClick = { showMore = true },
+                    icon = { androidx.compose.material3.Icon(Icons.Default.MoreHoriz, contentDescription = "More sections") },
+                    label = { Text("More") }
+                )
             }
         }
     ) { padding ->
+        if (showMore) {
+            AlertDialog(
+                onDismissRequest = { showMore = false },
+                title = { Text("MORE FIELD SYSTEMS") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(Destination.TRIPS, Destination.NOTES, Destination.MEDIA).forEach { destination ->
+                            TextButton(onClick = {
+                                selected = destination
+                                showMore = false
+                            }) { Text(destination.label) }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showMore = false }) { Text("CLOSE") }
+                }
+            )
+        }
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 14.dp)) {
             Text("HARCOM INDUSTRIES", color = HarcomOrange, style = MaterialTheme.typography.labelLarge)
             Text("FIELD COMPANION", color = Color.White, style = MaterialTheme.typography.headlineMedium)
