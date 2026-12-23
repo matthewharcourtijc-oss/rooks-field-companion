@@ -26,6 +26,7 @@ class DatabaseEncryptionTest {
         val firstKey = DatabaseKeyStore.loadOrCreate(context)
         val secondKey = DatabaseKeyStore.loadOrCreate(context)
         val passphrase = firstKey.copyOf()
+        val reopenPassphrase = secondKey.copyOf()
         val databaseName = "cipher-test-${UUID.randomUUID()}.db"
         val databaseFile = context.getDatabasePath(databaseName)
         var database: FieldDatabase? = null
@@ -51,7 +52,7 @@ class DatabaseEncryptionTest {
             openedDatabase.close()
             database = null
             val reopened = Room.databaseBuilder(context, FieldDatabase::class.java, databaseName)
-                .openHelperFactory(SupportOpenHelperFactory(secondKey.copyOf()))
+                .openHelperFactory(SupportOpenHelperFactory(reopenPassphrase))
                 .build()
             database = reopened
             assertEquals("Room write test", reopened.fieldDao().notes().first().single().body)
@@ -61,6 +62,7 @@ class DatabaseEncryptionTest {
             firstKey.fill(0)
             secondKey.fill(0)
             passphrase.fill(0)
+            reopenPassphrase.fill(0)
         }
     }
 
