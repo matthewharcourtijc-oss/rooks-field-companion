@@ -83,8 +83,8 @@ class FieldLibraryIntegrityTest {
             val svg = SVG.getFromAsset(context.assets, "field-library/illustrations/$filename")
             val bitmap = Bitmap.createBitmap(720, 420, Bitmap.Config.ARGB_8888)
             try {
+                assertTrue("Invalid SVG dimensions for $filename", svg.documentWidth > 0f && svg.documentHeight > 0f)
                 svg.renderToCanvas(Canvas(bitmap))
-                assertTrue("Rendered bitmap is empty for $filename", bitmap.width == 720 && bitmap.height == 420)
             } finally {
                 bitmap.recycle()
             }
