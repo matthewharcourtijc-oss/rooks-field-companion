@@ -1,6 +1,16 @@
 package uk.co.harcom.fieldcompanion
 
 import android.os.Bundle
+import android.content.Intent
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import java.io.File
+import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +31,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NoteAlt
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +57,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import uk.co.harcom.fieldcompanion.data.EquipmentEntity
 import uk.co.harcom.fieldcompanion.data.FieldDatabase
+import uk.co.harcom.fieldcompanion.data.MediaAssetEntity
 import uk.co.harcom.fieldcompanion.data.TripEntity
 import java.util.UUID
 
@@ -72,7 +84,8 @@ private enum class Destination(val label: String, val icon: ImageVector) {
     LIBRARY("Library", Icons.Default.Book),
     KIT("Kit", Icons.Default.Inventory2),
     TRIPS("Trips", Icons.Default.Map),
-    NOTES("Notes", Icons.Default.NoteAlt)
+    NOTES("Notes", Icons.Default.NoteAlt),
+    MEDIA("Media", Icons.Default.PhotoLibrary)
 }
 
 @Composable
@@ -103,6 +116,7 @@ private fun CompanionApp(database: FieldDatabase) {
                 Destination.KIT -> EquipmentScreen(database)
                 Destination.TRIPS -> TripsScreen(database)
                 Destination.NOTES -> NotesScreen(database)
+                Destination.MEDIA -> MediaLibraryScreen(database)
             }
         }
     }
@@ -208,6 +222,85 @@ private fun NotesScreen(database: FieldDatabase) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Text(note.title, color = Color.White)
                     Text(note.body, color = Color.LightGray)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaLibraryScreen(database: FieldDatabase) {
+    val context = LocalContext.current
+    val assets by database.fieldDao().media().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var message by remember { mutableStateOf("Files are copied into this app's private storage.") }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                val resolver = context.contentResolver
+                val displayName = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    ?: "Imported file"
+                val mime = resolver.getType(uri) ?: "application/octet-stream"
+                val folder = File(context.filesDir, "media").apply { mkdirs() }
+                val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "file" }
+                val target = File(folder, "${UUID.randomUUID()}-$safeName")
+                val digest = MessageDigest.getInstance("SHA-256")
+                val size = withContext(Dispatchers.IO) {
+                    resolver.openInputStream(uri)?.use { input ->
+                        target.outputStream().use { output ->
+                            val buffer = ByteArray(8192)
+                            var total = 0L
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                digest.update(buffer, 0, count)
+                                output.write(buffer, 0, count)
+                                total += count
+                            }
+                            total
+                        }
+                    } ?: error("Could not open the selected file.")
+                }
+                database.fieldDao().saveMedia(
+                    MediaAssetEntity(
+                        id = target.name.substringBefore('-'),
+                        displayName = displayName,
+                        relativePath = "media/${target.name}",
+                        mimeType = mime,
+                        byteSize = size,
+                        sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+                    )
+                )
+                message = "Imported: $displayName"
+            } catch (error: Exception) {
+                message = "Import failed: ${error.message ?: "unknown error"}"
+            }
+        }
+    }
+
+    Text("PRIVATE MEDIA LIBRARY", color = HarcomOrange, style = MaterialTheme.typography.titleLarge)
+    Text("Photos and documents are copied into this app's private storage. Nothing is uploaded.", color = Color.LightGray)
+    Spacer(Modifier.height(8.dp))
+    Button(onClick = { picker.launch(arrayOf("image/*", "application/pdf", "text/plain")) }) {
+        Text("IMPORT PHOTO OR DOCUMENT")
+    }
+    Text(message, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(assets, key = { it.id }) { asset ->
+            Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(asset.displayName, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${asset.mimeType} • ${asset.byteSize} bytes", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Button(onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { File(context.filesDir, asset.relativePath).delete() }
+                            database.fieldDao().deleteMedia(asset.id)
+                        }
+                    }) { Text("DELETE") }
                 }
             }
         }
