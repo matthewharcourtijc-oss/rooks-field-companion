@@ -106,19 +106,24 @@ internal object DatabaseKeyStore {
 
     private fun unwrap(file: File, key: SecretKey): ByteArray {
         val expectedSize = MAGIC.length + IV_BYTES + DATABASE_KEY_BYTES + 16
-        // Check before allocating: this private file should be exactly 64 bytes.
-        // A corrupted or replaced file must not be allowed to trigger an unbounded read.
-        if (!file.isFile || file.length() != expectedSize.toLong()) {
-            throw GeneralSecurityException("Invalid wrapped-key file size.")
-        }
-        val bytes = AtomicFile(file).openRead().use { it.readBytes() }
+        // Read at most the expected payload plus one byte. AtomicFile.openRead()
+        // also recovers its backup after an interrupted atomic replacement.
+        val bytes = ByteArray(expectedSize + 1)
+        var total = 0
         try {
-            if (bytes.size != expectedSize) throw GeneralSecurityException("Invalid wrapped-key file size.")
+            AtomicFile(file).openRead().use { input ->
+                while (total < bytes.size) {
+                    val count = input.read(bytes, total, bytes.size - total)
+                    if (count < 0) break
+                    total += count
+                }
+            }
+            if (total != expectedSize) throw GeneralSecurityException("Invalid wrapped-key file size.")
             val magic = bytes.copyOfRange(0, MAGIC.length).toString(Charsets.US_ASCII)
             if (magic != MAGIC) throw GeneralSecurityException("Unknown wrapped-key file format.")
 
             val iv = bytes.copyOfRange(MAGIC.length, MAGIC.length + IV_BYTES)
-            val encrypted = bytes.copyOfRange(MAGIC.length + IV_BYTES, bytes.size)
+            val encrypted = bytes.copyOfRange(MAGIC.length + IV_BYTES, expectedSize)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
             return cipher.doFinal(encrypted).also {
