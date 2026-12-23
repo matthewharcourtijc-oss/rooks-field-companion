@@ -33,12 +33,13 @@ class DatabaseEncryptionTest {
         try {
             assertArrayEquals("Keystore-wrapped key must be stable", firstKey, secondKey)
             System.loadLibrary("sqlcipher")
-            database = Room.databaseBuilder(context, FieldDatabase::class.java, databaseName)
+            val openedDatabase = Room.databaseBuilder(context, FieldDatabase::class.java, databaseName)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
                 .build()
+            database = openedDatabase
 
-            database.fieldDao().saveNote(NoteEntity("cipher-check", "Encrypted", "Room write test"))
-            val saved = database.fieldDao().notes().first().single()
+            openedDatabase.fieldDao().saveNote(NoteEntity("cipher-check", "Encrypted", "Room write test"))
+            val saved = openedDatabase.fieldDao().notes().first().single()
             assertEquals("Encrypted", saved.title)
 
             assertTrue("Encrypted database file must exist", databaseFile.exists())
