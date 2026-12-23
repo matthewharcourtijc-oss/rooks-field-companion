@@ -124,6 +124,9 @@ interface FieldDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveTask(task: TaskEntity)
 
+    @Query("DELETE FROM tasks WHERE id = :id")
+    suspend fun deleteTask(id: String)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun importTasks(items: List<TaskEntity>): List<Long>
 
@@ -132,6 +135,9 @@ interface FieldDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveMissionLog(log: MissionLogEntity)
+
+    @Query("DELETE FROM mission_logs WHERE id = :id")
+    suspend fun deleteMissionLog(id: String)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun importMissionLogs(items: List<MissionLogEntity>): List<Long>
