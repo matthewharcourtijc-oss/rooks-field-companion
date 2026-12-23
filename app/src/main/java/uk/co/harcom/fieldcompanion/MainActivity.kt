@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import uk.co.harcom.fieldcompanion.data.BookmarkEntity
 import uk.co.harcom.fieldcompanion.data.EquipmentEntity
 import uk.co.harcom.fieldcompanion.data.FieldDatabase
 import uk.co.harcom.fieldcompanion.data.MediaAssetEntity
@@ -135,7 +136,7 @@ private fun CompanionApp(database: FieldDatabase) {
             Spacer(Modifier.height(16.dp))
             when (selected) {
                 Destination.HOME -> HomeScreen()
-                Destination.LIBRARY -> LibraryScreen()
+                Destination.LIBRARY -> LibraryScreen(database)
                 Destination.KIT -> EquipmentScreen(database)
                 Destination.TRIPS -> TripsScreen(database)
                 Destination.NOTES -> NotesScreen(database)
@@ -160,13 +161,17 @@ private fun HomeScreen() {
 }
 
 @Composable
-private fun LibraryScreen() {
+private fun LibraryScreen(database: FieldDatabase) {
     val context = LocalContext.current
     val articles = remember {
         val json = context.assets.open("field-library/content/uk-core-v1.json").bufferedReader().use { it.readText() }
         val array = JSONObject(json).getJSONArray("articles")
         List(array.length()) { array.getJSONObject(it) }
     }
+    val savedBookmarks by database.fieldDao().bookmarks().collectAsState(initial = emptyList())
+    val savedIds = remember(savedBookmarks) { savedBookmarks.map { it.articleId }.toSet() }
+    val scope = rememberCoroutineScope()
+    var showSaved by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var selectedArticle by remember { mutableStateOf<JSONObject?>(null) }
 
@@ -175,6 +180,14 @@ private fun LibraryScreen() {
         Button(onClick = { selectedArticle = null }) { Text("BACK TO LIBRARY") }
         Text(article.optString("title"), color = HarcomOrange, style = MaterialTheme.typography.titleLarge)
         Text(article.optString("summary"), color = Color.LightGray)
+        val articleId = article.optString("id")
+        val isSaved = articleId in savedIds
+        Button(onClick = {
+            scope.launch {
+                if (isSaved) database.fieldDao().deleteBookmark(articleId)
+                else database.fieldDao().saveBookmark(BookmarkEntity(articleId, article.optString("title")))
+            }
+        }) { Text(if (isSaved) "REMOVE BOOKMARK" else "SAVE BOOKMARK") }
         Spacer(Modifier.height(8.dp))
         Text(article.optString("body"), color = Color.White)
         val steps = article.optJSONArray("steps")
@@ -193,10 +206,15 @@ private fun LibraryScreen() {
     } else {
         Text("OFFLINE FIELD LIBRARY", color = HarcomOrange, style = MaterialTheme.typography.titleLarge)
         Text("${articles.size} reference articles bundled in this app.", color = Color.LightGray)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { showSaved = false }) { Text(if (!showSaved) "ALL ARTICLES ✓" else "ALL ARTICLES") }
+            Button(onClick = { showSaved = true }) { Text(if (showSaved) "SAVED ✓" else "SAVED (${savedBookmarks.size})") }
+        }
         OutlinedTextField(query, { query = it }, label = { Text("Search field guidance") }, modifier = Modifier.fillMaxWidth())
         val filtered = articles.filter { article ->
-            listOf("title", "summary", "body", "categoryId").any { article.optString(it).contains(query, ignoreCase = true) } ||
-                article.optJSONArray("tags")?.let { tags -> (0 until tags.length()).any { tags.getString(it).contains(query, true) } } == true
+            (!showSaved || article.optString("id") in savedIds) &&
+            (listOf("title", "summary", "body", "categoryId").any { article.optString(it).contains(query, ignoreCase = true) } ||
+                article.optJSONArray("tags")?.let { tags -> (0 until tags.length()).any { tags.getString(it).contains(query, true) } } == true)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
             items(filtered, key = { it.getString("id") }) { article ->
