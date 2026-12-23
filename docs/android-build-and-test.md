@@ -9,6 +9,9 @@ The standalone Android project is on branch `native/android-app` and is proposed
 - Native launcher activity, HARCOM graphite/orange palette and adaptive launcher icon.
 - Room database with equipment, trips, notes, tasks, mission logs, readiness records, bookmarks and media metadata.
 - Room schema export configured under `app/schemas`.
+- SQLCipher for Android 4.22.0 is wired into Room 2 through `SupportOpenHelperFactory`.
+- A random 256-bit database key is wrapped with AES-GCM using a non-exportable Android Keystore key; the wrapped key is stored in `noBackupFilesDir`.
+- Android Auto Backup is disabled so an unencrypted database cannot be restored without its protected key.
 - Explicit Room 1-to-2 migration adding readiness records.
 - Initial Equipment, Trips and Notes CRUD screens.
 - Searchable offline library using 48 UK-first articles, 18 categories and 48 source records bundled into Android assets.
@@ -38,11 +41,12 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## Verification status
 
-- **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, Compose starter screens, bundled offline library and illustrations, bounded atomic media-import helper.
+- **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, SQLCipher Room integration, Keystore-wrapped database key manager, Compose starter screens, bundled offline library and illustrations, bounded atomic media-import helper.
 - **Static checks only:** bundled JSON was parsed previously (48 articles, 18 categories, 48 source records); the malformed escaped import separators in the initial activity source have been repaired.
 - **Not yet verified:** Gradle sync, Kotlin compilation, Room KAPT code generation, schema JSON generation, APK assembly, emulator tests and physical Samsung Galaxy S22 installation.
-- **Not yet implemented:** production database encryption, encrypted backup/restore, PWA migration importer, inline SVG rendering, thumbnails, readiness UI, mission-log UI and bookmark UI.
-- **Important:** the alpha database is still platform SQLite without SQLCipher. Do not enter sensitive information into this build.
+- **Implemented but not yet verified:** SQLCipher database encryption and Keystore-wrapped key management.
+- **Not yet implemented:** encrypted backup/restore, PWA migration importer, inline SVG rendering, thumbnails, readiness UI, mission-log UI and bookmark UI.
+- **Important:** encryption is now wired in source but has not passed a real Android build or runtime verification. Do not enter sensitive information into this alpha until encrypted-file inspection, key-loss handling and recovery tests pass.
 
 ## Acceptance gates
 
