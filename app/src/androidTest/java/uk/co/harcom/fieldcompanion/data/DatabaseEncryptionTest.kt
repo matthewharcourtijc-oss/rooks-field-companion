@@ -13,6 +13,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -46,6 +47,8 @@ class DatabaseEncryptionTest {
 
         val databaseFile = context.getDatabasePath(databaseName)
         try {
+            assertTrue("Encrypted database file must exist", databaseFile.exists())
+            assertTrue("Encrypted database file must not be empty", databaseFile.length() > 16)
             assertFalse("Database header must not be plain SQLite", hasPlainSqliteHeader(databaseFile))
         } finally {
             context.deleteDatabase(databaseName)
