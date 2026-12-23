@@ -109,6 +109,14 @@ internal suspend fun verifyPrivateMedia(context: android.content.Context, asset:
         file
     }
 
+internal suspend fun deletePrivateMedia(context: android.content.Context, asset: MediaAssetEntity) =
+    withContext(Dispatchers.IO) {
+        val mediaRoot = File(context.filesDir, "media").canonicalFile
+        val file = File(context.filesDir, asset.relativePath).canonicalFile
+        require(file.parentFile == mediaRoot) { "Invalid private media path." }
+        if (file.exists()) check(file.isFile && file.delete()) { "Could not delete the private media file." }
+    }
+
 private fun decodeMediaPreview(file: File): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.absolutePath, bounds)
@@ -622,7 +630,7 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
                             }) { Text("OPEN") }
                             TextButton(onClick = {
                                 scope.launch {
-                                    withContext(Dispatchers.IO) { File(context.filesDir, asset.relativePath).delete() }
+                                    deletePrivateMedia(context, asset)
                                     database.fieldDao().deleteMedia(asset.id)
                                 }
                             }) { Text("DELETE") }
