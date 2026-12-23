@@ -137,6 +137,7 @@
     if (records) {
       const save = node("button", "secondary", "SAVE TO MY REFERENCES");
       save.type = "button";
+      try { if ((await records.list("bookmarks")).some(item => item.articleId === article.id)) save.textContent = "SAVED TO MY REFERENCES"; } catch (_) { save.disabled = true; save.textContent = "SAVING UNAVAILABLE"; }
       save.addEventListener("click", async () => {
         save.disabled = true;
         try { const saved = await records.toggleBookmark(article.id, article.title); save.textContent = saved ? "SAVED TO MY REFERENCES" : "SAVE TO MY REFERENCES"; }
@@ -261,6 +262,8 @@
     updateButton.disabled = !Object.keys(trustedKeys).length;
     updateButton.addEventListener("click", () => checkForUpdates(true));
   }
+
+  window.HarcomKnowledgeUI = Object.freeze({ openArticle });
 
   (async function init() {
     try {
