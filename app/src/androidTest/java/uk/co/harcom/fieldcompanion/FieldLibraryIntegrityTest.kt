@@ -64,7 +64,6 @@ class FieldLibraryIntegrityTest {
             }
         }
     }
-}
 
     @Test
     fun everyBundledIllustrationParsesAndRenders() {
@@ -91,3 +90,4 @@ class FieldLibraryIntegrityTest {
             }
         }
     }
+}
