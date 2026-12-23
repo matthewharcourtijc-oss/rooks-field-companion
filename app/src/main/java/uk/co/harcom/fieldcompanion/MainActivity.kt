@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +47,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
@@ -66,6 +68,9 @@ import uk.co.harcom.fieldcompanion.data.BookmarkEntity
 import uk.co.harcom.fieldcompanion.data.EquipmentEntity
 import uk.co.harcom.fieldcompanion.data.FieldDatabase
 import uk.co.harcom.fieldcompanion.data.MediaAssetEntity
+import uk.co.harcom.fieldcompanion.data.LegacyBackupBatch
+import uk.co.harcom.fieldcompanion.data.importLegacyBatch
+import uk.co.harcom.fieldcompanion.data.importPwaBackup
 import uk.co.harcom.fieldcompanion.data.TripEntity
 import java.util.UUID
 import org.json.JSONObject
@@ -136,7 +141,7 @@ private fun CompanionApp(database: FieldDatabase) {
             Text("FIELD COMPANION", color = Color.White, style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(16.dp))
             when (selected) {
-                Destination.HOME -> HomeScreen()
+                Destination.HOME -> HomeScreen(database)
                 Destination.LIBRARY -> LibraryScreen(database)
                 Destination.KIT -> EquipmentScreen(database)
                 Destination.TRIPS -> TripsScreen(database)
@@ -148,7 +153,22 @@ private fun CompanionApp(database: FieldDatabase) {
 }
 
 @Composable
-private fun HomeScreen() {
+private fun HomeScreen(database: FieldDatabase) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pendingImport by remember { mutableStateOf<LegacyBackupBatch?>(null) }
+    var importStatus by remember { mutableStateOf("Your existing PWA data stays untouched until you choose a backup to import.") }
+    val backupPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                pendingImport = importPwaBackup(context, uri)
+                importStatus = "Backup validated. Review its record counts before importing."
+            } catch (error: Exception) {
+                importStatus = "Backup not imported: ${error.message ?: "invalid backup"}"
+            }
+        }
+    }
+
     Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
         Column(Modifier.padding(18.dp)) {
             Text("FIELD SYSTEMS", color = HarcomOrange, style = MaterialTheme.typography.labelLarge)
@@ -159,6 +179,34 @@ private fun HomeScreen() {
     Spacer(Modifier.height(14.dp))
     Text("CORE MODULES", color = HarcomOrange, style = MaterialTheme.typography.labelLarge)
     Text("• Offline reference library\n• Equipment inventory\n• Trip planning\n• Notes and field records\n• Private on-device media library", color = Color.White)
+    Spacer(Modifier.height(18.dp))
+    Text("MOVE YOUR EXISTING FIELD RECORDS", color = HarcomOrange, style = MaterialTheme.typography.titleMedium)
+    Text("Import a standard JSON backup exported from the existing PWA. Records are added in one database transaction; matching imported IDs are skipped, never overwritten.", color = Color.LightGray)
+    Button(onClick = { backupPicker.launch(arrayOf("application/json", "text/plain")) }) {
+        Text("SELECT PWA BACKUP")
+    }
+    Text(importStatus, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+    pendingImport?.let { batch ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("IMPORT FIELD RECORDS?") },
+            text = { Text("Validated backup contains ${batch.tasks.size} tasks, ${batch.notes.size} notes and ${batch.logs.size} mission logs. Existing records will not be replaced. Proceed?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingImport = null
+                    scope.launch {
+                        try {
+                            val result = database.importLegacyBatch(batch)
+                            importStatus = "Imported ${result.tasksAdded} tasks, ${result.notesAdded} notes and ${result.logsAdded} logs. Existing matching IDs were skipped."
+                        } catch (error: Exception) {
+                            importStatus = "Import failed safely; database transaction rolled back: ${error.message ?: "unknown error"}"
+                        }
+                    }
+                }) { Text("IMPORT") }
+            },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("CANCEL") } }
+        )
+    }
 }
 
 @Composable
