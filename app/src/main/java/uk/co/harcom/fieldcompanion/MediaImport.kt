@@ -20,7 +20,7 @@ internal suspend fun importPickedMedia(context: Context, uri: Uri): MediaAssetEn
             uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
         )?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getString(0) else null
-        }?.take(180)?.ifBlank { null } ?: "Imported file"
+        }?.take(180)?.takeIf { it.isNotBlank() } ?: "Imported file"
 
         val mime = resolver.getType(uri) ?: "application/octet-stream"
         require(mime.startsWith("image/") || mime == "application/pdf" || mime == "text/plain") {
