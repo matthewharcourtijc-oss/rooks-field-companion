@@ -14,6 +14,7 @@
  gearNotes.placeholder="Notes (optional)";gearNotes.maxLength=4000;gearNotes.setAttribute("aria-label","Equipment notes");
  gearForm.append(gearName,gearQty,gearCategory,gearCondition,gearNotes,gearSave);
  const gearList=el("div","records-list");
+ const bookmarkList=el("div","records-list");
  const tripForm=el("form","records-form"),tripTitle=el("input"),tripLocation=el("input"),tripStart=el("input"),tripEnd=el("input"),tripRoute=el("textarea"),tripCheck=el("input"),tripNotes=el("textarea"),tripSave=el("button","","SAVE TRIP");
  tripTitle.placeholder="Trip title";tripTitle.required=true;tripTitle.maxLength=120;
  tripLocation.placeholder="Area / location";tripLocation.maxLength=160;
@@ -26,15 +27,17 @@
  const exportBtn=el("button","secondary","EXPORT FIELD RECORDS"),importBtn=el("button","secondary","RESTORE FIELD RECORDS"),file=el("input");file.type="file";file.accept="application/json";file.hidden=true;
  const backupRow=el("div","records-actions");backupRow.append(exportBtn,importBtn,file);
  const section=(title,desc,content)=>{const card=el("section","records-card");card.append(el("h3","",title),el("p","records-help",desc),content);return card;};
- host.append(status,summary,section("Equipment inventory","Track kit, quantities and condition. Records stay in this app on this device.",gearForm),gearList,section("Trip plans","Keep a local route outline, dates and check-in plan. This is not live navigation or emergency monitoring.",tripForm),tripList,section("Your records backup","Export or restore this database separately from Tasks, Notes and Mission Log.",backupRow));
+ host.append(status,summary,section("Equipment inventory","Track kit, quantities and condition. Records stay in this app on this device.",gearForm),gearList,section("Trip plans","Keep a local route outline, dates and check-in plan. This is not live navigation or emergency monitoring.",tripForm),tripList,section("Saved library references","Keep useful offline articles in one place.",bookmarkList),section("Your records backup","Export or restore this database separately from Tasks, Notes and Mission Log.",backupRow));
  function button(label,fn,cls="secondary"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b;}
  async function render(){
   try{
-   const [gear,trips,s]=await Promise.all([DB.list("equipment"),DB.list("trips"),DB.stats()]);
+   const [gear,trips,bookmarks,s]=await Promise.all([DB.list("equipment"),DB.list("trips"),DB.list("bookmarks"),DB.stats()]);
    status.textContent="Field records database ready · saved locally";status.dataset.state="success";
    summary.textContent=s.equipment+" equipment records · "+s.trips+" trip plans · "+s.bookmarks+" saved library articles";
    gearList.replaceChildren();if(!gear.length)gearList.append(el("p","records-empty","No equipment recorded yet."));
    gear.forEach(x=>{const row=el("article","records-item"),top=el("div","records-item-top");top.append(el("strong","",x.name),el("span","records-tag",x.condition.toUpperCase()));row.append(top,el("p","",x.category+" · Quantity: "+x.quantity));if(x.notes)row.append(el("p","records-help",x.notes));row.append(button("DELETE",async()=>{if(!confirm("Delete "+x.name+" from the equipment inventory?"))return;await DB.remove("equipment",x.id);render();}));gearList.append(row);});
+   bookmarkList.replaceChildren();if(!bookmarks.length)bookmarkList.append(el("p","records-empty","No saved references yet. Open an article in the Library and save it here."));
+   bookmarks.forEach(x=>{const row=el("article","records-item");row.append(el("strong","",x.title),el("p","records-help","Saved "+new Date(x.savedAt).toLocaleDateString()));row.append(button("REMOVE",async()=>{await DB.remove("bookmarks",x.articleId);render();}));bookmarkList.append(row);});
    tripList.replaceChildren();if(!trips.length)tripList.append(el("p","records-empty","No trip plans recorded yet."));
    trips.forEach(x=>{const row=el("article","records-item");row.append(el("strong","",x.title),el("p","",x.startDate+" to "+x.endDate+(x.location?" · "+x.location:"")));if(x.route)row.append(el("p","records-help","Route: "+x.route));if(x.checkIn)row.append(el("p","records-help","Check-in: "+x.checkIn));if(x.notes)row.append(el("p","records-help",x.notes));row.append(button("DELETE",async()=>{if(!confirm("Delete trip plan "+x.title+"?"))return;await DB.remove("trips",x.id);render();}));tripList.append(row);});
   }catch(e){status.textContent="Field records unavailable: "+e.message;status.dataset.state="warning";}
