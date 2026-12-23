@@ -1,3 +1,12 @@
+## v0.9.23 — Independent Field Records Database
+
+- Added a dedicated IndexedDB database for equipment inventory, trip plans and saved-library bookmark records.
+- Kept field records separate from the knowledge-content database and from legacy Tasks, Notes, Mission Logs and Readiness stores.
+- Added local equipment and trip-plan forms, record listing/deletion, and a separate validated JSON export/restore flow.
+- Added the new modules to the offline app-shell cache; bumped cache revision to v0.9.23.
+- No existing personal-data store is migrated or overwritten by this change.
+- Physical-device acceptance and the full local regression suite remain release gates.
+
 ## v0.9.10 — Integrated Offline Library & Field Readiness
 
 - Integrated the separate IndexedDB knowledge library into the main app with offline search, categories, article reader and source links.
