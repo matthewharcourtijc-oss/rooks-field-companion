@@ -115,17 +115,26 @@ interface FieldDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveNote(note: NoteEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun importNotes(items: List<NoteEntity>): List<Long>
+
     @Query("SELECT * FROM tasks ORDER BY updatedAt DESC")
     fun tasks(): Flow<List<TaskEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveTask(task: TaskEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun importTasks(items: List<TaskEntity>): List<Long>
+
     @Query("SELECT * FROM mission_logs ORDER BY createdAt DESC")
     fun missionLogs(): Flow<List<MissionLogEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveMissionLog(log: MissionLogEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun importMissionLogs(items: List<MissionLogEntity>): List<Long>
 
     @Query("SELECT * FROM readiness_records ORDER BY checkedAt DESC")
     fun readinessRecords(): Flow<List<ReadinessRecordEntity>>
