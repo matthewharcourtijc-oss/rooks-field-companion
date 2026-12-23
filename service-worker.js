@@ -1,7 +1,7 @@
 /* Rook's Field Companion — offline app shell.
    Bump CACHE_NAME whenever the shell or embedded manual changes. */
-const CACHE_NAME = "harcom-field-companion-v0.9.22";
-const APP_SHELL = ["./", "./index.html", "./field-readiness.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./assets/harcom-logo.svg", "./assets/harcom-industries-logo.png", "./knowledge/crypto.js", "./knowledge/engine.js", "./knowledge/updater.js", "./knowledge/ui.js", "./knowledge/content/uk-core-v1.json", "./knowledge/illustrations/bleeding-pressure.svg", "./knowledge/illustrations/tree-identification.svg", "./knowledge/illustrations/foraging-checks.svg", "./knowledge/illustrations/tarp-a-frame.svg", "./knowledge/illustrations/camp-knots.svg", "./knowledge/illustrations/fire-safety.svg", "./knowledge/illustrations/water-treatment.svg"]
+const CACHE_NAME = "harcom-field-companion-v0.9.23";
+const APP_SHELL = ["./", "./index.html", "./field-readiness.js", "./field-records.js", "./field-records-ui.js", "./manifest.json", "./icon.svg", "./icon-192.png", "./icon-512.png", "./assets/harcom-logo.svg", "./assets/harcom-industries-logo.png", "./knowledge/crypto.js", "./knowledge/engine.js", "./knowledge/updater.js", "./knowledge/ui.js", "./knowledge/content/uk-core-v1.json", "./knowledge/illustrations/bleeding-pressure.svg", "./knowledge/illustrations/tree-identification.svg", "./knowledge/illustrations/foraging-checks.svg", "./knowledge/illustrations/tarp-a-frame.svg", "./knowledge/illustrations/camp-knots.svg", "./knowledge/illustrations/fire-safety.svg", "./knowledge/illustrations/water-treatment.svg"]
   .map(path => new URL(path, self.registration.scope).href);
 
 self.addEventListener("install", event => {
