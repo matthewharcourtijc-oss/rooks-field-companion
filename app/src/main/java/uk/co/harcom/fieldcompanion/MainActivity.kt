@@ -253,6 +253,10 @@ private fun RecordsScreen(database: FieldDatabase) {
     val tasks by dao.tasks().collectAsState(initial = emptyList())
     val logs by dao.missionLogs().collectAsState(initial = emptyList())
     val readiness by dao.readinessRecords().collectAsState(initial = emptyList())
+    // Imported backups can contain thousands of rows. Keep this screen bounded on phones.
+    val visibleTasks = tasks.take(100)
+    val visibleLogs = logs.take(100)
+    val visibleReadiness = readiness.take(100)
     val scope = rememberCoroutineScope()
     var taskText by remember { mutableStateOf("") }
     var logTitle by remember { mutableStateOf("") }
@@ -278,7 +282,8 @@ private fun RecordsScreen(database: FieldDatabase) {
                     }
                 }) { Text("ADD TASK") }
                 if (tasks.isEmpty()) Text("No tasks recorded.", color = Color.LightGray)
-                tasks.forEach { task ->
+                if (tasks.size > visibleTasks.size) Text("Showing the latest 100 of ${tasks.size} tasks.", color = Color.LightGray)
+                visibleTasks.forEach { task ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Checkbox(
                             checked = task.isComplete,
@@ -305,7 +310,8 @@ private fun RecordsScreen(database: FieldDatabase) {
                     }
                 }) { Text("SAVE LOG ENTRY") }
                 if (logs.isEmpty()) Text("No mission log entries.", color = Color.LightGray)
-                logs.forEach { log ->
+                if (logs.size > visibleLogs.size) Text("Showing the latest 100 of ${logs.size} log entries.", color = Color.LightGray)
+                visibleLogs.forEach { log ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(log.title, color = Color.White, modifier = Modifier.weight(1f))
@@ -330,7 +336,8 @@ private fun RecordsScreen(database: FieldDatabase) {
                     }
                 }) { Text("SAVE READINESS CHECK") }
                 if (readiness.isEmpty()) Text("No readiness checks recorded.", color = Color.LightGray)
-                readiness.forEach { record ->
+                if (readiness.size > visibleReadiness.size) Text("Showing the latest 100 of ${readiness.size} checks.", color = Color.LightGray)
+                visibleReadiness.forEach { record ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(record.title, color = Color.White)
