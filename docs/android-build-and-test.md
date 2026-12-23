@@ -41,7 +41,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 **No APK has yet been built.** The current development environment has not provided a verified Android SDK/Gradle build, so compilation and Room code generation remain unverified. The toolchain pin is a compatibility correction based on the published Kotlin/Android/Gradle compatibility tables; it is not a substitute for a real build.
 
-## Verification status
+## Backup and recovery design gate\n\nThe architecture and failure model are recorded in `docs/android-encrypted-backup-architecture.md`. This is design documentation only: no native encrypted backup/restore implementation exists yet. The design explicitly blocks implementation until the pinned SQLCipher snapshot API and Android-compatible KDF are verified on a real local build.\n\n## Verification status
 
 - **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, SQLCipher Room integration, Keystore-wrapped database key manager, instrumentation tests for isolated encrypted Room access (including close/reopen persistence) and PWA import validation, Compose screens for equipment/trips/notes/tasks/mission logs/readiness, saved-article bookmarks, bundled offline library and illustrations, bounded atomic media import, orphan reconciliation and downsampled previews.
 - **Static checks only:** bundled JSON was parsed previously (48 articles, 18 categories, 48 source records); the malformed escaped import separators in the initial activity source have been repaired.
@@ -58,7 +58,7 @@ app/build/outputs/apk/debug/app-debug.apk
 4. Verify Room v1-to-v2 migration against an exported v1 schema and test database.
 5. Import image, PDF and text file; verify hash and private storage location.
 6. Test over-limit files, duplicate names, low storage and interrupted imports.
-7. Implement and test authenticated encrypted backup and restore.
+7. Implement the architecture in `docs/android-encrypted-backup-architecture.md`; prove authenticated encrypted backup, fresh-device recovery, crash-safe restore journaling and rollback under injected failures.
 8. Test PWA standard-JSON import with valid, malformed, duplicate-ID, oversized and interrupted cases; compare record counts and source IDs. Confirm the original PWA data remains untouched.
 9. Test airplane mode and app upgrade.
 10. Complete independent security and content review.
