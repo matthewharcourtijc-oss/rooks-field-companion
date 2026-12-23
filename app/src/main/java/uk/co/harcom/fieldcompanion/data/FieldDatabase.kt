@@ -150,6 +150,9 @@ interface FieldDao {
 
     @Query("SELECT * FROM bookmarks ORDER BY savedAt DESC")
     fun bookmarks(): Flow<List<BookmarkEntity>>
+
+    @Query("DELETE FROM bookmarks WHERE articleId = :articleId")
+    suspend fun deleteBookmark(articleId: String)
 }
 
 @Database(
