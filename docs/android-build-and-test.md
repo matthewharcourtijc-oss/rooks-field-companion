@@ -41,9 +41,9 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## Verification status
 
-- **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, SQLCipher Room integration, Keystore-wrapped database key manager, Compose starter screens, bundled offline library and illustrations, bounded atomic media-import helper.
+- **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, SQLCipher Room integration, Keystore-wrapped database key manager, an Android instrumentation test for key stability and encrypted Room reads/writes, Compose starter screens, bundled offline library and illustrations, bounded atomic media-import helper.
 - **Static checks only:** bundled JSON was parsed previously (48 articles, 18 categories, 48 source records); the malformed escaped import separators in the initial activity source have been repaired.
-- **Not yet verified:** Gradle sync, Kotlin compilation, Room KAPT code generation, schema JSON generation, APK assembly, emulator tests and physical Samsung Galaxy S22 installation.
+- **Not yet verified:** Gradle sync, Kotlin compilation, Room KAPT code generation, schema JSON generation, execution of the new instrumentation test, APK assembly, emulator tests and physical Samsung Galaxy S22 installation.
 - **Implemented but not yet verified:** SQLCipher database encryption and Keystore-wrapped key management.
 - **Not yet implemented:** encrypted backup/restore, PWA migration importer, inline SVG rendering, thumbnails, readiness UI, mission-log UI and bookmark UI.
 - **Important:** encryption is now wired in source but has not passed a real Android build or runtime verification. Do not enter sensitive information into this alpha until encrypted-file inspection, key-loss handling and recovery tests pass.
