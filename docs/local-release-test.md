@@ -25,6 +25,7 @@ No package manifest or lockfile is created or changed by this install command.
 node tests/validate.mjs
 node tests/knowledge-engine.mjs
 node tests/knowledge-engine-runtime.mjs
+node tests/field-records-runtime.mjs
 node tests/field-readiness.mjs
 node tests/knowledge-engine-browser.mjs
 ```
