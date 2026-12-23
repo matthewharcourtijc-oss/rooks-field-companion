@@ -14,7 +14,7 @@ The standalone Android project is on branch `native/android-app` and is proposed
 - Android Auto Backup is disabled so an unencrypted database cannot be restored without its protected key.
 - Explicit Room 1-to-2 migration adding readiness records.
 - Initial Equipment, Trips and Notes CRUD screens.
-- Searchable offline library using 48 UK-first articles, 18 categories and 48 source records bundled into Android assets.
+- Searchable offline library using 48 UK-first articles, 18 categories and 48 source records bundled into Android assets; users can save/remove bookmarks and filter to saved articles.
 - Seven original SVG field illustrations copied into APK assets; inline rendering remains pending.
 - Private photo/document import using Android's system document picker.
 - Imports are capped at 25 MB, streamed into a temporary file, SHA-256 hashed, synced and renamed into place before Room metadata is saved.
