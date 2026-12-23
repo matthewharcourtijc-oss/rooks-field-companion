@@ -18,7 +18,8 @@ The standalone Android project is on branch `native/android-app` and is proposed
 - Seven original SVG field illustrations copied into APK assets; inline rendering remains pending.
 - Private photo/document import using Android's system document picker.
 - Imports are capped at 25 MB, streamed into a temporary file, SHA-256 hashed, synced and renamed into place before Room metadata is saved.
-- Failed imports and failed metadata writes remove their partial/final files.
+- Failed imports and failed metadata writes remove their partial/final files; the media screen reconciles orphaned/missing records on open.
+- Image previews are decoded at bounded resolution to reduce memory pressure.
 - Media list, imported raster-image previews and delete flow.
 
 ## Build
@@ -41,7 +42,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## Verification status
 
-- **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, SQLCipher Room integration, Keystore-wrapped database key manager, an Android instrumentation test for key stability and encrypted Room reads/writes, Compose starter screens, bundled offline library and illustrations, bounded atomic media-import helper.
+- **Committed:** native project foundation, Room v2 source, readiness entity/DAO, explicit 1-to-2 migration, schema export configuration, SQLCipher Room integration, Keystore-wrapped database key manager, an Android instrumentation test for key stability and encrypted Room reads/writes, Compose starter screens, bundled offline library and illustrations, bounded atomic media import, orphan reconciliation and downsampled previews.
 - **Static checks only:** bundled JSON was parsed previously (48 articles, 18 categories, 48 source records); the malformed escaped import separators in the initial activity source have been repaired.
 - **Not yet verified:** Gradle sync, Kotlin compilation, Room KAPT code generation, schema JSON generation, execution of the new instrumentation test, APK assembly, emulator tests and physical Samsung Galaxy S22 installation.
 - **Implemented but not yet verified:** SQLCipher database encryption and Keystore-wrapped key management.
