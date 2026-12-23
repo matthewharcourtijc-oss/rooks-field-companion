@@ -14,6 +14,7 @@ The standalone Android project is on branch `native/android-app` and is proposed
 - Android Auto Backup is disabled so an unencrypted database cannot be restored without its protected key.
 - Explicit Room 1-to-2 migration adding readiness records.
 - Initial Equipment, Trips and Notes CRUD screens; Library supports saved-article bookmarks and a saved-only filter.
+- PWA standard-JSON backup importer for existing tasks, notes and mission logs. It validates file size, record counts, IDs, text and timestamps before showing a confirmation dialog; imports are transactional and matching imported IDs are skipped rather than overwritten.
 - Searchable offline library using 48 UK-first articles, 18 categories and 48 source records bundled into Android assets; users can save/remove bookmarks and filter to saved articles.
 - Seven original SVG field illustrations copied into APK assets; inline rendering remains pending.
 - Private photo/document import using Android's system document picker.
@@ -58,6 +59,6 @@ app/build/outputs/apk/debug/app-debug.apk
 5. Import image, PDF and text file; verify hash and private storage location.
 6. Test over-limit files, duplicate names, low storage and interrupted imports.
 7. Implement and test authenticated encrypted backup and restore.
-8. Implement explicit PWA export/import migration and compare record counts and hashes.
+8. Test PWA standard-JSON import with valid, malformed, duplicate-ID, oversized and interrupted cases; compare record counts and source IDs. Confirm the original PWA data remains untouched.
 9. Test airplane mode and app upgrade.
 10. Complete independent security and content review.
