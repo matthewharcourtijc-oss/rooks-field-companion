@@ -43,6 +43,12 @@ class LegacyBackupImportTest {
 
         val malformed = """{"tasks":[{"id":"x","text":"Missing completion","createdAt":1}],"notes":[],"logs":[]}"""
         assertTrue(runCatching { parseLegacyBackup(malformed) }.isFailure)
+
+        val stringTimestamp = """{"tasks":[{"id":"x","text":"Bad timestamp","completed":false,"createdAt":"$1"}],"notes":[],"logs":[]}"""
+        assertTrue(runCatching { parseLegacyBackup(stringTimestamp) }.isFailure)
+
+        val invalidTitle = """{"tasks":[],"notes":[{"id":"n","title":42,"text":"Body","createdAt":1}],"logs":[]}"""
+        assertTrue(runCatching { parseLegacyBackup(invalidTitle) }.isFailure)
     }
 
     @Test
