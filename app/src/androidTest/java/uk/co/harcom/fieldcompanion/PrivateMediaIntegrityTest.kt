@@ -45,6 +45,10 @@ class PrivateMediaIntegrityTest {
             assertThrows(IllegalArgumentException::class.java) {
                 runBlocking { verifyPrivateMedia(context, traversal) }
             }
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { deletePrivateMedia(context, traversal) }
+            }
+            assertTrue(file.exists())
         } finally {
             file.delete()
             mediaDir.delete()
