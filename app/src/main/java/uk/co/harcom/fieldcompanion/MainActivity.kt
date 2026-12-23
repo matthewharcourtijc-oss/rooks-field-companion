@@ -72,6 +72,22 @@ private val HarcomOrange = Color(0xFFE87524)
 private val Graphite = Color(0xFF171B1F)
 private val Panel = Color(0xFF242A30)
 
+private fun decodeMediaPreview(file: File): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+    var sampleSize = 1
+    while (bounds.outWidth / sampleSize > 1200 || bounds.outHeight / sampleSize > 1200) {
+        sampleSize *= 2
+    }
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = sampleSize
+        inPreferredConfig = Bitmap.Config.RGB_565
+    }
+    return BitmapFactory.decodeFile(file.absolutePath, options)
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -336,7 +352,7 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     if (asset.mimeType.startsWith("image/")) {
                         val bitmap by produceState<Bitmap?>(initialValue = null, asset.id) {
-                            value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(File(context.filesDir, asset.relativePath).absolutePath) }
+                            value = withContext(Dispatchers.IO) { decodeMediaPreview(File(context.filesDir, asset.relativePath)) }
                         }
                         bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = asset.displayName, modifier = Modifier.fillMaxWidth().height(180.dp)) }
                     }
