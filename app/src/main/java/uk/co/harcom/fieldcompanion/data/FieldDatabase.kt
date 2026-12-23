@@ -120,6 +120,15 @@ interface FieldDao {
 
     @Query("SELECT * FROM media_assets ORDER BY importedAt DESC")
     fun media(): Flow<List<MediaAssetEntity>>
+
+    @Query("DELETE FROM media_assets WHERE id = :id")
+    suspend fun deleteMedia(id: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveBookmark(bookmark: BookmarkEntity)
+
+    @Query("SELECT * FROM bookmarks ORDER BY savedAt DESC")
+    fun bookmarks(): Flow<List<BookmarkEntity>>
 }
 
 @Database(
