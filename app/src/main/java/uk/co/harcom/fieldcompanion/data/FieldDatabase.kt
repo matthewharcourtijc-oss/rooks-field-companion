@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "equipment")
@@ -57,6 +59,15 @@ data class MissionLogEntity(
     val title: String,
     val body: String,
     val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "readiness_records")
+data class ReadinessRecordEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val status: String = "unknown",
+    val details: String = "",
+    val checkedAt: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "bookmarks")
@@ -115,6 +126,15 @@ interface FieldDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveMissionLog(log: MissionLogEntity)
 
+    @Query("SELECT * FROM readiness_records ORDER BY checkedAt DESC")
+    fun readinessRecords(): Flow<List<ReadinessRecordEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveReadinessRecord(record: ReadinessRecordEntity)
+
+    @Query("DELETE FROM readiness_records WHERE id = :id")
+    suspend fun deleteReadinessRecord(id: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveMedia(asset: MediaAssetEntity)
 
@@ -134,10 +154,10 @@ interface FieldDao {
 @Database(
     entities = [
         EquipmentEntity::class, TripEntity::class, NoteEntity::class,
-        TaskEntity::class, MissionLogEntity::class, BookmarkEntity::class,
-        MediaAssetEntity::class
+        TaskEntity::class, MissionLogEntity::class, ReadinessRecordEntity::class,
+        BookmarkEntity::class, MediaAssetEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class FieldDatabase : RoomDatabase() {
@@ -146,12 +166,23 @@ abstract class FieldDatabase : RoomDatabase() {
     companion object {
         @Volatile private var INSTANCE: FieldDatabase? = null
 
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS readiness_records (" +
+                        "id TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, " +
+                        "details TEXT NOT NULL, checkedAt INTEGER NOT NULL, " +
+                        "PRIMARY KEY(id))"
+                )
+            }
+        }
+
         fun get(context: Context): FieldDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 FieldDatabase::class.java,
                 "harcom-field-companion.db"
-            ).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
         }
     }
 }
