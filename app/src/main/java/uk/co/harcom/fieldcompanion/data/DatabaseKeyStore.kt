@@ -105,21 +105,30 @@ internal object DatabaseKeyStore {
     }
 
     private fun unwrap(file: File, key: SecretKey): ByteArray {
-        val bytes = AtomicFile(file).openRead().use { it.readBytes() }
         val expectedSize = MAGIC.length + IV_BYTES + DATABASE_KEY_BYTES + 16
-        if (bytes.size != expectedSize) throw GeneralSecurityException("Invalid wrapped-key file size.")
-        val magic = bytes.copyOfRange(0, MAGIC.length).toString(Charsets.US_ASCII)
-        if (magic != MAGIC) throw GeneralSecurityException("Unknown wrapped-key file format.")
+        // Check before allocating: this private file should be exactly 64 bytes.
+        // A corrupted or replaced file must not be allowed to trigger an unbounded read.
+        if (!file.isFile || file.length() != expectedSize.toLong()) {
+            throw GeneralSecurityException("Invalid wrapped-key file size.")
+        }
+        val bytes = AtomicFile(file).openRead().use { it.readBytes() }
+        try {
+            if (bytes.size != expectedSize) throw GeneralSecurityException("Invalid wrapped-key file size.")
+            val magic = bytes.copyOfRange(0, MAGIC.length).toString(Charsets.US_ASCII)
+            if (magic != MAGIC) throw GeneralSecurityException("Unknown wrapped-key file format.")
 
-        val iv = bytes.copyOfRange(MAGIC.length, MAGIC.length + IV_BYTES)
-        val encrypted = bytes.copyOfRange(MAGIC.length + IV_BYTES, bytes.size)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-        return cipher.doFinal(encrypted).also {
-            if (it.size != DATABASE_KEY_BYTES) {
-                it.fill(0)
-                throw GeneralSecurityException("Invalid database key length.")
+            val iv = bytes.copyOfRange(MAGIC.length, MAGIC.length + IV_BYTES)
+            val encrypted = bytes.copyOfRange(MAGIC.length + IV_BYTES, bytes.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+            return cipher.doFinal(encrypted).also {
+                if (it.size != DATABASE_KEY_BYTES) {
+                    it.fill(0)
+                    throw GeneralSecurityException("Invalid database key length.")
+                }
             }
+        } finally {
+            bytes.fill(0)
         }
     }
 }
