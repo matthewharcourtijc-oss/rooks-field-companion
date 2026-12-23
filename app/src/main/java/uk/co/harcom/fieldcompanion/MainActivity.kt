@@ -9,6 +9,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.graphics.Bitmap
@@ -45,6 +46,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -289,6 +291,22 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
     val assets by database.fieldDao().media().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf("Files are copied into this app's private storage.") }
+
+    LaunchedEffect(database) {
+        val storedAssets = database.fieldDao().media().first()
+        val knownPaths = storedAssets.map { it.relativePath }.toSet()
+        withContext(Dispatchers.IO) {
+            val folder = File(context.filesDir, "media")
+            folder.listFiles()?.filter { file ->
+                file.isFile && (
+                    file.name.endsWith(".importing") ||
+                        "media/${file.name}" !in knownPaths
+                    )
+            }?.forEach { it.delete() }
+        }
+        storedAssets.filter { !File(context.filesDir, it.relativePath).isFile }
+            .forEach { database.fieldDao().deleteMedia(it.id) }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
