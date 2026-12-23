@@ -245,7 +245,8 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
                 val mime = resolver.getType(uri) ?: "application/octet-stream"
                 val folder = File(context.filesDir, "media").apply { mkdirs() }
                 val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "file" }
-                val target = File(folder, "${UUID.randomUUID()}-$safeName")
+                val mediaId = UUID.randomUUID().toString()
+                val target = File(folder, "$mediaId-$safeName")
                 val digest = MessageDigest.getInstance("SHA-256")
                 val size = withContext(Dispatchers.IO) {
                     resolver.openInputStream(uri)?.use { input ->
@@ -265,7 +266,7 @@ private fun MediaLibraryScreen(database: FieldDatabase) {
                 }
                 database.fieldDao().saveMedia(
                     MediaAssetEntity(
-                        id = target.name.substringBefore('-'),
+                        id = mediaId,
                         displayName = displayName,
                         relativePath = "media/${target.name}",
                         mimeType = mime,
