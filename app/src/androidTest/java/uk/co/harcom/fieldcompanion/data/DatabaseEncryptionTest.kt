@@ -45,6 +45,16 @@ class DatabaseEncryptionTest {
             assertTrue("Encrypted database file must exist", databaseFile.exists())
             assertTrue("Encrypted database file must not be empty", databaseFile.length() > 16)
             assertFalse("Database header must not be plain SQLite", hasPlainSqliteHeader(databaseFile))
+
+            // Close and reopen using the independently retrieved Keystore key.
+            // This proves persisted data survives a real encrypted reopen.
+            openedDatabase.close()
+            database = null
+            val reopened = Room.databaseBuilder(context, FieldDatabase::class.java, databaseName)
+                .openHelperFactory(SupportOpenHelperFactory(secondKey.copyOf()))
+                .build()
+            database = reopened
+            assertEquals("Room write test", reopened.fieldDao().notes().first().single().body)
         } finally {
             database?.close()
             context.deleteDatabase(databaseName)
