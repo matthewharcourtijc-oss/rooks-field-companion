@@ -6,6 +6,8 @@ const html = fs.readFileSync("index.html", "utf8");
 const worker = fs.readFileSync("service-worker.js", "utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
 const readme = fs.readFileSync("README.md", "utf8");
+const fieldRecords = fs.readFileSync("field-records.js", "utf8");
+const fieldRecordsUI = fs.readFileSync("field-records-ui.js", "utf8");
 const deploymentWorkflow = fs.readFileSync(".github/workflows/static.yml", "utf8");
 
 // Release-safety regression: both hosted workflows are fully disabled.
@@ -143,6 +145,11 @@ const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
 assert.ok(scripts.length >= 2, "expected embedded application scripts");
 scripts.forEach((match, index) => new vm.Script(match[1], { filename: "index-inline-" + index + ".js" }));
 new vm.Script(worker, { filename: "service-worker.js" });
+new vm.Script(fieldRecords, { filename: "field-records.js" });
+new vm.Script(fieldRecordsUI, { filename: "field-records-ui.js" });
+assert.ok(html.includes('src="./field-records.js"'), "field records database module must load");
+assert.ok(html.includes('src="./field-records-ui.js"'), "field records UI module must load");
+assert.ok(worker.includes('"./field-records.js"') && worker.includes('"./field-records-ui.js"'), "field records modules must be offline precached");
 
 assert.equal(manifest.start_url, "./");
 assert.equal(manifest.scope, "./");
