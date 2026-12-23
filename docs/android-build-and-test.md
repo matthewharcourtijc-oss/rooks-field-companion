@@ -47,7 +47,7 @@ app/build/outputs/apk/debug/app-debug.apk
 - **Static checks only:** bundled JSON was parsed previously (48 articles, 18 categories, 48 source records); the malformed escaped import separators in the initial activity source have been repaired.
 - **Not yet verified:** Gradle sync, Kotlin compilation, Room KAPT code generation, schema JSON generation, execution of instrumentation tests, APK assembly, emulator tests and physical Samsung Galaxy S22 installation.
 - **Implemented but not yet verified:** SQLCipher database encryption and Keystore-wrapped key management.
-- **Not yet implemented:** encrypted backup/restore, PWA migration importer, inline SVG rendering, thumbnails, inline SVG rendering and thumbnails.
+- **Not yet implemented:** native encrypted backup/restore, inline SVG rendering and thumbnail generation. PWA standard-JSON import is implemented for tasks, notes and mission logs only; it does not migrate kit, trips, bookmarks, readiness records or media.
 - **Important:** encryption is now wired in source but has not passed a real Android build or runtime verification. Do not enter sensitive information into this alpha until encrypted-file inspection, key-loss handling and recovery tests pass.
 
 ## Acceptance gates
