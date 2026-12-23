@@ -26,7 +26,6 @@ await DB.saveEquipment({name:"Torch",quantity:"2",category:"Lighting",condition:
 assert.deepEqual(await DB.stats(),{equipment:2,trips:1,bookmarks:1,database:"harcom-field-records",version:1});
 const restored=await DB.importAll(backup);
 assert.deepEqual(restored,{equipment:1,trips:1,bookmarks:1},"restore reports imported record counts");
-assert.deepEqual([...(await DB.stats()).equipment?[]:[]],[]); // keep the runtime assertion below explicit
 stats=await DB.stats();
 assert.deepEqual([stats.equipment,stats.trips,stats.bookmarks],[1,1,1],"restore replaces only the field records database");
 const before=await DB.exportAll();
