@@ -39,7 +39,7 @@ Do not store large image/document binary payloads in SQLite. Store files in the 
 
 ## Security and recovery
 
-- Evaluate SQLCipher-backed Room integration and Android Keystore key management in a focused proof-of-capability before committing the production database design.
+- SQLCipher for Android 4.22.0 is wired into Room 2 through `SupportOpenHelperFactory`; a random database key is wrapped by an AES-GCM key held in Android Keystore. Runtime proof and encrypted backup/restore tests remain mandatory.
 - No silent fallback to plaintext if encryption is enabled for a release.
 - Backups must be authenticated and encrypted independently of the live database. Provide an explicit user-controlled export password or recovery mechanism; do not make the only recovery key inaccessible after reinstall.
 - Never log database keys, backup passwords, note contents or private file paths.
@@ -84,4 +84,4 @@ The draft branch's Field Records IndexedDB store is an interim source format, no
 
 ## Current status
 
-The native Android project foundation now exists under `app/`, including a Room database, initial Compose screens, a searchable bundled article library and private media import. No successful Gradle build, APK, production encryption, database migration or device acceptance is claimed complete. The existing web candidate remains separate and must not be merged or deployed as the finished Android application.
+The native Android project foundation now exists under `app/`, including a Room v2 database with a readiness-record migration, initial Compose screens, a searchable bundled article library, bounded atomic private media import, SQLCipher integration and Keystore-wrapped database key management. No successful Gradle build, APK, encryption runtime proof, encrypted backup/restore, PWA data migration or device acceptance is claimed complete. The existing web candidate remains separate and must not be merged or deployed as the finished Android application.
