@@ -1,11 +1,16 @@
 package uk.co.harcom.fieldcompanion
 
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,4 +59,32 @@ class PrivateMediaIntegrityTest {
             mediaDir.delete()
         }
     }
+
+    @Test
+    fun rendersOnlyFirstPdfPageWithinPreviewBoundsAndRejectsInvalidPdf() {
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val valid = File(context.cacheDir, "preview-${System.nanoTime()}.pdf")
+        val invalid = File(context.cacheDir, "invalid-${System.nanoTime()}.pdf")
+        val document = PdfDocument()
+        try {
+            val page = document.startPage(PdfDocument.PageInfo.Builder(2400, 3200, 1).create())
+            page.canvas.drawText("HARCOM PDF preview", 80f, 120f, Paint())
+            document.finishPage(page)
+            FileOutputStream(valid).use { document.writeTo(it) }
+
+            val preview = decodePdfPreview(valid)
+            assertNotNull("Valid PDF should render its first page", preview)
+            assertTrue("PDF preview width must be bounded", preview!!.width <= 1200)
+            assertTrue("PDF preview height must be bounded", preview.height <= 1200)
+            preview.recycle()
+
+            invalid.writeText("not a PDF")
+            assertNull("Invalid PDF must fail closed", decodePdfPreview(invalid))
+        } finally {
+            document.close()
+            valid.delete()
+            invalid.delete()
+        }
+    }
+
 }
