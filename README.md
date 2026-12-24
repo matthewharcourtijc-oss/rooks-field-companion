@@ -104,6 +104,10 @@ The service worker precaches the app shell. External source links need internet 
 - The v0.3.11 backup remains at `backups/index-v0.3.11-before-survival-library.html`.
 - The Viking AI Council remains separate.
 
+## Local database and photo library status
+
+The current PWA stores tasks, notes and logs in browser `localStorage`; it does not yet have an IndexedDB database or a user-owned offline photo library. Embedded field-manual illustrations are part of the app shell and are not a personal photo store. Browser storage is not encrypted at rest. The staged migration and offline photo-library design is recorded in [the local database and photo library plan](docs/LOCAL_DATABASE_AND_PHOTO_LIBRARY_PLAN.md). Implementation and Samsung device acceptance remain pending.
+
 ## Ownership and permissions
 
 The HARCOM Industries name and branding, and the original Field Companion application source, interface design, documentation and original diagrams are claimed as proprietary works by HARCOM Industries, © 2026. All rights reserved, except where a separate notice says otherwise. See [LICENSE](LICENSE) and [NOTICE](NOTICE.md). Public visibility on GitHub does not grant permission to copy, rebrand, redistribute or commercially exploit these works. No patent, trademark registration or technical anti-copying protection is claimed by this notice. Third-party names and materials, if any, remain the property of their respective owners.
